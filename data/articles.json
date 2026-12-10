@@ -170,13 +170,35 @@
     }
   ],
   "featured": [
+    120,
     119,
     118,
     117,
-    116,
-    115
+    116
   ],
   "articles": [
+    {
+      "id": 120,
+      "title": "pgEdge ColdFront：让 PostgreSQL 冷数据也能直接读写",
+      "originalTitle": "pgEdge ColdFront 1.0: a cold tier you can write to in Postgres (yes, really)",
+      "topics": ["storage", "sql", "replication", "performance"],
+      "aliases": ["ColdFront", "冷热分层", "冷热数据", "可写冷层", "Apache Iceberg", "Parquet", "Lakekeeper", "pg_duckdb", "DuckDB", "对象存储", "存算分离", "Spock", "bakery", "面包店算法", "TLA+", "IVF", "Jimmy Angelakos", "pgEdge"],
+      "type": "blog",
+      "series": "translation",
+      "addedOn": "2026-12-10",
+      "source": {
+        "label": "Jimmy Angelakos / pgEdge",
+        "url": "https://www.pgedge.com/blog/pgedge-coldfront-a-cold-tier-you-can-write-to-in-postgres",
+        "date": "2026-12-08"
+      },
+      "versionNote": "依据 ColdFront 1.0.0 核对，支持社区 PostgreSQL 16、17、18；MERGE 需 17+。事务边界、故障检测与依赖补丁见正文及固定版本参考。",
+      "validation": {
+        "status": "not-recorded",
+        "date": "2026-12-10",
+        "record": "/maintenance/120-review.md",
+        "note": "已核对 1.0.0 文档、相关源码及模型假设；未独立部署 ColdFront，功能与性能测试数据归原作者。"
+      }
+    },
     {
       "id": 119,
       "title": "PostgreSQL 数据库分支：从模板克隆到生产快照",

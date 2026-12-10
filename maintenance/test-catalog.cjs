@@ -78,7 +78,7 @@ test('collation interpretation is discoverable and has verification evidence',()
   }
 });
 test('generated internal article links exist and titles come from metadata',()=>{
-  const files=['README.md','docs/home.md','_sidebar.md','docs/topics.md','docs/paths.md','docs/conferences.md','docs/series.md','docs/101.md','docs/102.md','docs/103.md','docs/104.md','docs/105.md','docs/106.md','docs/107.md','docs/108.md','docs/109.md','docs/110.md','docs/111.md','docs/112.md','docs/113.md','docs/114.md','docs/115.md','docs/116.md','docs/117.md','docs/118.md','docs/119.md'];
+  const files=['README.md','docs/home.md','_sidebar.md','docs/topics.md','docs/paths.md','docs/conferences.md','docs/series.md','docs/101.md','docs/102.md','docs/103.md','docs/104.md','docs/105.md','docs/106.md','docs/107.md','docs/108.md','docs/109.md','docs/110.md','docs/111.md','docs/112.md','docs/113.md','docs/114.md','docs/115.md','docs/116.md','docs/117.md','docs/118.md','docs/119.md','docs/120.md'];
   const map=new Map(catalog.articles.map(a=>[a.id,a]));
   for(const file of files){
     const text=fs.readFileSync(path.join(root,file),'utf8');
@@ -145,7 +145,7 @@ test('PG19 preview is discoverable and distinguishes documentation checks from e
 test('technical blog interpretation has its own source filter and verification evidence',()=>{
   assert.equal(find('multixact_offset_buffers')[0],107);
   assert.equal(find('外键写入')[0],107);
-  assert.deepEqual(find('',{type:'blog'}),[107,108,109,113,114,115,116,117,118,119]);
+  assert.deepEqual(find('',{type:'blog'}),[107,108,109,113,114,115,116,117,118,119,120]);
   assert.deepEqual(find('',{series:'interpretation',type:'blog',topic:'locks'}),[107]);
   assert.deepEqual(find('',{series:'guide',type:'blog'}),[]);
   const entry=catalog.articles.find(a=>a.id===107);
@@ -201,7 +201,7 @@ test('query memory interpretation includes bounded experiments and accurate fail
 test('standby recovery interpretation includes reproducible physical replication experiments',()=>{
   assert.equal(find('备库查询取消')[0],109);
   assert.equal(find('All Your GUCs in a Row max_standby_archive_delay')[0],109);
-  assert.deepEqual(find('',{type:'blog',topic:'replication'}),[109,119]);
+  assert.deepEqual(find('',{type:'blog',topic:'replication'}),[109,119,120]);
   const entry=catalog.articles.find(a=>a.id===109);
   assert.equal(entry.series,'interpretation');
   assert.equal(entry.source.date,'2026-09-26');
@@ -344,7 +344,8 @@ test('query plan rewriting translation has complete SQL and bounded technical re
   assert.match(article,/loose index scan/);
   assert.match(article,/hashed SubPlan/);
   assert.doesNotMatch(article,/先把.+说具体|反直觉|反人类|讲者|实验完成后/);
-  for(const file of ['docs/home.md','docs/series.md','docs/topics.md']) {
+  assert.ok(find('',{series:'translation'}).includes(115));
+  for(const file of ['docs/topics.md']) {
     assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/115(?:\.md|")/);
   }
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/115(?:\.md|")/);
@@ -489,6 +490,43 @@ test('database branching translation preserves code and explains backup consiste
   for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
     assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/119(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/119(?:\.md|")/);
+});
+test('ColdFront translation preserves source SQL and bounds cross-store guarantees',()=>{
+  assert.deepEqual(find('Jimmy Angelakos',{series:'translation',type:'blog'}),[120]);
+  assert.ok(find('可写冷层',{series:'translation',topic:'storage'}).includes(120));
+  const entry=catalog.articles.find(a=>a.id===120);
+  assert.equal(entry.source.date,'2026-12-08');
+  assert.equal(entry.addedOn,'2026-12-10');
+  assert.equal(entry.topics[0],'storage');
+  assert.equal(entry.validation.status,'not-recorded');
+  assert.match(entry.validation.note,/未独立部署/);
+  assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
+  const article=fs.readFileSync(path.join(root,'docs/120.md'),'utf8');
+  assert.match(article,/中文翻译与校订：xiongcc/);
+  assert.match(article,/经授权的原文翻译/);
+  assert.match(article,/`UNION ALL`，不会额外执行去重/);
+  assert.match(article,/一条 SQL 不会自动清除这些历史副本/);
+  assert.match(article,/`PRE_COMMIT`/);
+  assert.match(article,/两套存储并没有因此获得崩溃时的统一原子提交/);
+  assert.match(article,/不扩展为任意网络分区下都无冲突/);
+  assert.match(article,/1000 万行、1024 维/);
+  assert.match(article,/94%/);
+  assert.match(article,/38 倍/);
+  assert.match(article,/全部 99 条查询/);
+  assert.doesNotMatch(article,/先把.+说具体|反直觉|反人类|讲者|实验完成后|aiContext|!\[/);
+  const {marked}=require('../vendor/marked.cjs');
+  const {createHash}=require('node:crypto');
+  const blocks=marked.lexer(article).filter(t=>t.type==='code');
+  assert.equal(blocks.length,3);
+  assert.ok(blocks.every(b=>b.lang==='sql'));
+  assert.deepEqual(blocks.map(b=>createHash('sha256').update(b.text).digest('hex')),[
+    '7277fd868558777d39c3a6225db088802ba53c0598b1b8b8a5cf723f87e784aa',
+    '88727a3284dfe1ec2a7263e0ecf1b8bdfc44b01c78fc9684a56f792d0ed3c6e2',
+    '245ade597a38f02e705cdc86278f02d61d40b001f64e2f8d658ec158dc26c1bb'
+  ]);
+  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
+    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/120(?:\.md|")/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/120(?:\.md|")/);
 });
 test('root opens the searchable homepage and local assets exist',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');

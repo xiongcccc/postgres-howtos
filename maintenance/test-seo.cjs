@@ -61,6 +61,30 @@ test('all article metadata, primary body, structured data and fenced code surviv
   assert.ok(blocks>=650);
 });
 
+test('prose emphasis is rendered without leaking paired Markdown markers',async()=>{
+  await ready;
+  function leakedEmphasis(tree) {
+    const found=[];
+    function visit(node) {
+      if(['pre','code','script','style'].includes(node.tagName))return;
+      if(node.nodeName==='#text'&&/(?<!\*)\*\*(?!\*)\S[^\n]*?(?<!\*)\*\*(?!\*)/u.test(node.value))
+        found.push(node.value);
+      for(const child of node.childNodes||[])visit(child);
+    }
+    visit(tree);
+    return found;
+  }
+  const broken=markdown('**分层模式（tiered）**前面已经介绍过');
+  assert.equal(leakedEmphasis(dom.parseFragment(broken)).length,1);
+  assert.deepEqual(leakedEmphasis(dom.parseFragment(markdown('**分层模式**（tiered）前面已经介绍过'))),[]);
+  assert.deepEqual(leakedEmphasis(dom.parseFragment('<p>文件 (***.err.log)</p><pre><code>**literal**</code></pre><p><code>**literal**</code></p>')),[]);
+  for(const a of catalog.articles)
+    assert.deepEqual(leakedEmphasis(id(document('articles/'+a.id+'/index.html'),'main')),[],a.id+': raw emphasis markers in prose');
+  const strong=tags(id(document('articles/120/index.html'),'main'),'strong').map(dom.textContent);
+  assert.ok(strong.includes('分层模式'));
+  assert.ok(strong.includes('解耦模式'));
+});
+
 test('sitemap and crawlable internal links discover every canonical article without fragments',async()=>{
   await ready;
   const sitemap=dom.parseFragment(read('sitemap.xml'));
