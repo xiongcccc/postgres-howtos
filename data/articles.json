@@ -170,13 +170,57 @@
     }
   ],
   "featured": [
+    119,
+    118,
     117,
     116,
-    115,
-    114,
-    113
+    115
   ],
   "articles": [
+    {
+      "id": 119,
+      "title": "PostgreSQL 数据库分支：从模板克隆到生产快照",
+      "originalTitle": "One Postgres branch after another",
+      "topics": ["engineering", "storage", "replication", "ops"],
+      "aliases": ["数据库分支", "database branching", "数据库克隆", "模板克隆", "file_copy_method", "FILE_COPY", "reflink", "写时复制", "copy-on-write", "ZFS", "APFS", "pg-branch-recipes", "每个 PR 一个数据库", "Neon 分支", "Radim Marek", "boringSQL"],
+      "type": "blog",
+      "series": "translation",
+      "addedOn": "2026-12-10",
+      "source": {
+        "label": "Radim Marek / boringSQL",
+        "url": "https://boringsql.com/posts/how-postgresql-branching/",
+        "date": "2026-12-06"
+      },
+      "versionNote": "原作者文件级实验使用 PostgreSQL 18.5、Ubuntu 24.04 与 ZFS 2.2.2；file_copy_method 始于 18。块共享取决于文件系统，备库逐文件复制的可靠性限制见译注；云产品状态按原文日期。",
+      "validation": {
+        "status": "tested",
+        "date": "2026-12-10",
+        "record": "/maintenance/119-review.md",
+        "note": "仅在 PostgreSQL 18.4 核验模板克隆隔离、在线基础备份恢复与备库暂停回放；未复现 ZFS、云产品或原文性能数字。"
+      }
+    },
+    {
+      "id": 118,
+      "title": "PostgreSQL 的 json 与 jsonb：存储大小和性能实测",
+      "originalTitle": "json vs jsonb in PostgreSQL: size and speed, measured",
+      "topics": ["sql", "storage", "performance", "indexes"],
+      "aliases": ["json vs jsonb", "JSON 类型选择", "JSONB 存储大小", "JSONB 性能", "JSON 压缩", "TOAST 压缩", "重复键", "jsonb_path_ops", "jsonb_ops", "jsonb_set", "pglz", "lz4", "Chris van Eijk", "Now-Next"],
+      "type": "blog",
+      "series": "translation",
+      "addedOn": "2026-11-12",
+      "source": {
+        "label": "Chris van Eijk / Now-Next",
+        "url": "https://now-next.nl/en/insights/postgresql-json-vs-jsonb-measured/",
+        "date": "2026-11-09"
+      },
+      "versionNote": "原文实测 PostgreSQL 17.11 与 18.6；本文数据均来自原作者。压缩选择需 PostgreSQL 14+，lz4 需构建支持；IS JSON WITH UNIQUE KEYS 始于 16，GIN 并行构建始于 18。",
+      "validation": {
+        "status": "tested",
+        "date": "2026-11-12",
+        "record": "/maintenance/118-review.md",
+        "note": "仅在 PostgreSQL 18.4 小规模核验 JSON 语义、两种压缩下的存储行为及 GIN 查询；未复现原文全量性能数字。"
+      }
+    },
     {
       "id": 117,
       "title": "PostgreSQL 在等待什么：为什么等待事件仪表盘解释不了单个慢请求",

@@ -111,6 +111,7 @@
   * [85. 快速检查值的数据类型和存储大小](/docs/85.md)
 
 * **SQL、数据建模与扩展玩法**
+  * [118. PostgreSQL 的 json 与 jsonb：存储大小和性能实测](/docs/118.md)
   * [103. PostgreSQL 排序规则：文本比较、索引与升级风险](/docs/103.md)
   * [23. 在 Postgres 中调用 OpenAI API 实现语义搜索和 GPT Chat](/docs/23.md)
   * [24. 使用元数据](/docs/24.md)
@@ -139,6 +140,7 @@
   * [98. 当 PostgreSQL 慢在数据库之外：用 bpftrace 打通 SQL 与内核观测](/docs/98.md)
 
 * **工程实践与后记**
+  * [119. PostgreSQL 数据库分支：从模板克隆到生产快照](/docs/119.md)
   * [38. 如何不把 DBA/DBRE 工作搞砸](/docs/38.md)
   * [63. 如何帮助别人](/docs/63.md)
   * [95. 后记](/docs/95.md)

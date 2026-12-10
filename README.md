@@ -29,11 +29,11 @@
 
 ## 最近收录
 
+- 2026-12-10 · [PostgreSQL 数据库分支：从模板克隆到生产快照](https://postgres-howto.cn/articles/119/)
+- 2026-11-12 · [PostgreSQL 的 json 与 jsonb：存储大小和性能实测](https://postgres-howto.cn/articles/118/)
 - 2026-11-12 · [PostgreSQL 在等待什么：为什么等待事件仪表盘解释不了单个慢请求](https://postgres-howto.cn/articles/117/)
 - 2026-11-11 · [PostgreSQL TOAST：大字段存储与性能的取舍](https://postgres-howto.cn/articles/116/)
 - 2026-11-11 · [PostgreSQL 中的查询计划重写](https://postgres-howto.cn/articles/115/)
-- 2026-11-11 · [为什么 PostgreSQL 的 numeric 类型这么慢？](https://postgres-howto.cn/articles/114/)
-- 2026-11-11 · [PostgreSQL 连接意外关闭：server closed the connection unexpectedly](https://postgres-howto.cn/articles/113/)
 
 ## 来源与致谢
 
