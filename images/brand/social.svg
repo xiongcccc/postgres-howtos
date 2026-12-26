@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
   <title id="title">PostgreSQL Howto 中文版</title>
   <desc id="desc">面向真实工程问题的 PostgreSQL 实践知识库。</desc>
-  <rect width="1200" height="630" fill="#ffffff"/>
-  <path transform="translate(78 92) scale(2.5)" fill="#21476b" d="M4 5h7v9h10V5h3l4 4v18h-7v-9H11v9H4Z"/>
-  <g font-family="Inter,Noto Sans SC,PingFang SC,Arial,sans-serif">
-    <text x="88" y="306" fill="#262b33" font-size="66" font-weight="600">PostgreSQL Howto</text>
-    <text x="88" y="376" fill="#616b78" font-size="28">面向真实工程问题的 PostgreSQL 实践知识库。</text>
-    <text x="88" y="538" fill="#226b70" font-size="23">postgres-howto.cn</text>
+  <path fill-rule="evenodd" transform="translate(76 104) scale(2.1)" fill="#ae3828" d="M4 2L25 1.6Q30 1 30 5L30.4 26Q30 30 27 30L5 30.4Q2 30 2 27L1.6 6Q2 2 4 2ZM7 6V26H11.7L12 18H20V26H25V9L22 6H20L19.8 14H12V6Z"/>
+  <text x="160" y="150" font-size="32" fill="#ae3828" font-family="Scroll, Songti SC, serif">中文版</text>
+  <g font-family="Songti SC,serif">
+    <text x="78" y="286" font-family="Masthead, Georgia, serif" fill="#192e2d" font-size="66" font-weight="600">PostgreSQL Howto</text>
+    <text x="80" y="354" fill="#244741" font-size="24">面向真实工程问题的 PostgreSQL 实践知识库。</text>
+    <text x="80" y="494" fill="#185a58" font-size="23">postgres-howto.cn</text>
   </g>
-  <path d="M88 480H1112" stroke="#e3e6e9"/>
+  <path d="M80 442H340" stroke="#778d85"/>
 </svg>

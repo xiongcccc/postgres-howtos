@@ -9,7 +9,7 @@ const shots=path.resolve(process.env.HOWTO_SCREENSHOTS||path.join(__dirname,'../
 (async()=>{
   fs.mkdirSync(shots,{recursive:true});
   const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
-  const errors=[],metrics={viewports:[1440,1280,1024,768,390,360],articles:catalog.articles.length};
+  const errors=[],metrics={viewports:[1440,1280,1024,768,390,360,320],articles:catalog.articles.length};
   try{
     const context=await browser.newContext({viewport:{width:1440,height:1000},permissions:['clipboard-read','clipboard-write']});
     await context.route(/busuanzi/,route=>route.abort());
@@ -21,7 +21,8 @@ const shots=path.resolve(process.env.HOWTO_SCREENSHOTS||path.join(__dirname,'../
       await page.waitForFunction(record=>document.querySelector('.markdown-section h1')?.textContent===record.title && document.querySelector('.article-id')?.textContent==='#'+record.id && document.querySelector('#gitalk-container'),catalog.articles.find(a=>a.id===id));
     }
     async function theme(mode){
-      for(let n=0;n<3 && await page.locator('.theme-toggle').getAttribute('data-mode')!==mode;n++)await page.locator('.theme-toggle').click();
+      await page.locator('.theme-toggle').click();
+      await page.locator('[data-theme-choice="'+mode+'"]').click();
       assert.equal(await page.locator('.theme-toggle').getAttribute('data-mode'),mode);
     }
     async function noOverflow(label){
@@ -29,7 +30,7 @@ const shots=path.resolve(process.env.HOWTO_SCREENSHOTS||path.join(__dirname,'../
     }
     for(const route of ['','#/','#/README']){
       await go(route);await page.locator('#article-query').waitFor();
-      assert.equal(await page.locator('.home-hero h1').textContent(),'PostgreSQL Howto');
+      assert.equal(await page.locator('.home-hero h1').textContent(),'PostgreSQL Howto 中文版');
       assert.equal(await page.locator('.cover.show').count(),0);
       assert.equal(await page.locator('#gitalk-container').count(),0);
       assert.equal(await page.locator('.topic-card').count(),catalog.topics.length);
@@ -164,7 +165,23 @@ const shots=path.resolve(process.env.HOWTO_SCREENSHOTS||path.join(__dirname,'../
             }
             if(width===390&&mode==='dark'){await table.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(shots,'article-mobile-dark.png')});}
           }
-          if(route==='#/README'&&width===390){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(shots,mode==='light'?'home-mobile.png':'home-mobile-dark.png')});}
+          if(route==='#/README'){
+            await page.evaluate(()=>scrollTo(0,0));
+            const art=await page.locator('.home-hero').evaluate(async hero=>{
+              const layer=getComputedStyle(hero,innerWidth<768?'::after':'::before');
+              const image=new Image();
+              image.src=layer.backgroundImage.match(/^url\("(.+)"\)$/)[1];
+              await image.decode();
+              await document.fonts.ready;
+              return {image:image.src,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),
+                recent:document.getElementById('home-recent').getBoundingClientRect().bottom};
+            });
+            assert.ok(art.image.endsWith(mode==='dark'?'moon.webp':'river.webp'));
+            assert.ok(art.fonts.includes('Scroll')&&art.fonts.includes('Masthead'));
+            assert.ok(art.recent<900,'Recent articles should start in the first viewport');
+            assert.ok(await page.locator('.header-tools').evaluate(tools=>tools.getBoundingClientRect().right<=innerWidth));
+            if(width===390)await page.screenshot({path:path.join(shots,mode==='light'?'home-mobile.png':'home-mobile-dark.png')});
+          }
           if(route.includes('/110')){
             const table=page.locator('.table-scroll').first();
             if(width<768){
@@ -208,7 +225,34 @@ const shots=path.resolve(process.env.HOWTO_SCREENSHOTS||path.join(__dirname,'../
         assert.equal(await page.locator('#sidebar-toggle').getAttribute('aria-expanded'),'false');
       }
     }
-    console.log('PASS: six viewport widths, both themes, wide SQL/table local scrolling and accessible drawer');
+    console.log('PASS: '+metrics.viewports.length+' viewport widths, both themes, wide SQL/table local scrolling and accessible drawer');
+    await page.setViewportSize({width:844,height:390});
+    await article(96);
+    const graph=page.locator('.diagram .mermaid').first();
+    await page.locator('.diagram-expand').first().waitFor();
+    for(const width of [390,844,390]){
+      await page.setViewportSize({width,height:width===390?844:390});
+      await page.waitForFunction(()=>{
+        const frame=document.querySelector('.diagram .mermaid');
+        const node=frame.querySelector('g.node').getBoundingClientRect();
+        return Math.abs(node.left+node.width/2-frame.getBoundingClientRect().left-frame.clientWidth/2)<3;
+      });
+    }
+    const offset=await graph.evaluate(el=>el.scrollLeft);
+    await page.locator('.diagram-expand').first().click();
+    const preview=page.locator('.diagram-viewer .image-viewport');
+    assert.ok(await preview.evaluate(el=>el.scrollWidth===el.clientWidth));
+    await page.locator('.diagram-viewer button').first().click();
+    assert.ok(await preview.evaluate(el=>el.scrollWidth>el.clientWidth));
+    await page.keyboard.press('Escape');
+    await graph.locator('svg').waitFor();
+    assert.equal(await graph.evaluate(el=>el.scrollLeft),offset);
+    await page.setViewportSize({width:1920,height:1080});
+    await go('#/README');
+    const brandX=await page.locator('.site-brand').evaluate(el=>el.getBoundingClientRect().x);
+    await article(109);
+    assert.equal(await page.locator('.site-brand').evaluate(el=>el.getBoundingClientRect().x),brandX);
+    console.log('PASS: diagram rotation, zoom and restoration; stable widescreen header');
     await page.setViewportSize({width:1440,height:1000});
     await go('#/docs/about');await page.locator('.markdown-section [data-dialog="communityModal"]').click();
     assert.ok(await page.locator('#communityModal').evaluate(e=>e.open));
@@ -216,21 +260,34 @@ const shots=path.resolve(process.env.HOWTO_SCREENSHOTS||path.join(__dirname,'../
     assert.ok(await page.locator('.markdown-section [data-dialog="communityModal"]').evaluate(e=>e===document.activeElement));
     await page.locator('.markdown-section [data-dialog="imageModal"]').click();
     await page.locator('#imageModal [data-close-dialog]').click();
-    await article(42);
-    const image=page.locator('img[data-zoomable]').first();await image.scrollIntoViewIfNeeded();
-    await page.waitForFunction(()=>document.querySelector('img[data-zoomable]')?.naturalWidth>0);
+    // Use the local, theme-aware diagram instead of requiring GitLab for this UI test.
+    await page.emulateMedia({colorScheme:'light'});
+    await theme('auto');
+    await article(121);
+    const image=page.locator('img[data-zoomable]:visible').first();await image.scrollIntoViewIfNeeded();
+    await image.evaluate(img=>img.decode());
     metrics.technicalImage=await image.evaluate(e=>({url:e.currentSrc,width:e.naturalWidth,height:e.naturalHeight}));
     await image.press('Enter');await page.locator('#image-viewer').waitFor();
     assert.ok(await page.locator('#image-viewer').evaluate(e=>e.open));
     assert.equal(await page.locator('#image-viewer img').getAttribute('src'),metrics.technicalImage.url);
     await page.screenshot({path:path.join(shots,'image-viewer.png')});
-    await page.keyboard.press('Escape');assert.ok(await image.evaluate(e=>e===document.activeElement));
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.waitForFunction(()=>document.querySelector('#image-viewer img').src===document.querySelector('.themed-image .figure-dark').src);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement.matches('.themed-image .figure-dark'));
     await article(109);await page.keyboard.press('Control+k');await page.locator('#article-query').waitFor();
     assert.ok(await page.locator('#article-query').evaluate(e=>e===document.activeElement));
     const fallback=await browser.newContext();
+    await fallback.route(/\.ttf$/,r=>r.abort());
     await fallback.route(/busuanzi/,r=>r.abort());
     await fallback.route('**/data/search-index.json*',r=>r.abort());
     const offline=await fallback.newPage();
+    await offline.setViewportSize({width:320,height:740});
+    await offline.goto(base);
+    await offline.locator('.home-hero').waitFor();
+    await offline.evaluate(()=>document.fonts.ready);
+    assert.ok(await offline.locator('.header-tools').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+    await offline.setViewportSize({width:1280,height:800});
     await offline.goto(base+'#/docs/find?q=WAL暴涨');
     await offline.waitForFunction(()=>document.querySelector('.finder-status')?.textContent.includes('全文索引暂不可用'));
     assert.equal(await offline.locator('.finder-results a').first().getAttribute('href'),'#/docs/31');

@@ -6,24 +6,29 @@
       "output": "favicon-32.png",
       "width": 32,
       "height": 32,
-      "sourceSha256": "2e286b3c74e47be80bcd9bdc9bd1d94f119d75e8e5d96fc1cc6d8b6e535a63b5",
-      "sha256": "71e3e852dec3854533d32c511864110298422f51f79f65d2741fbfb8ff0ef851"
+      "sourceSha256": "ee5ccb020f76ddebd441989b67e6d9618be4f2c2a64534d63f23a2695bbe829a",
+      "sha256": "f40e9edb0070d6f27516af0b1c568d31f5d51631926c3d0e99d5a416ea2d1d64"
     },
     {
       "source": "symbol.svg",
       "output": "touch-180.png",
       "width": 180,
       "height": 180,
-      "sourceSha256": "2e286b3c74e47be80bcd9bdc9bd1d94f119d75e8e5d96fc1cc6d8b6e535a63b5",
-      "sha256": "c1cd2d1a7eb1274937c31962513292f143d2c1d62fede48d987eb009a174c8c2"
+      "sourceSha256": "ee5ccb020f76ddebd441989b67e6d9618be4f2c2a64534d63f23a2695bbe829a",
+      "sha256": "1dfb696399d2a6731bdde424b5710395f876083d63507cd17b8713233f086097"
     },
     {
       "source": "social.svg",
       "output": "social.png",
       "width": 1200,
       "height": 630,
-      "sourceSha256": "7ebf91cb4bced5591dc321c3b3917dd69be3fb677226b19baa99504c489a1eb7",
-      "sha256": "13a2415c3863121940e6349451ce56f0e2b57683e2aae456075884ecb7490aff"
+      "sourceSha256": "c408e1da166108bb9acb9a1bcd40d88025f06a848d72a5c9d2733b9abc27c0e4",
+      "sha256": "c2715693637c1864e7cdd21c59963217416d5307a300137cd7ec7104a01af5f6",
+      "dependencies": {
+        "../../styles/fonts/title.ttf": "f4f3b0d70c535da58fe91b4b1c1ccc195253925069b15915327544f45b419abe",
+        "../../styles/fonts/brush.ttf": "9487d57814bb0aa54452cc3cc9e5a3d5293e2ab1e27afe9ac5137e3e5c1f5bc3",
+        "river.webp": "eb9176a9f80109e02795dfdc161547b119f27aad2eaec428769bc6b8a84fcf17"
+      }
     }
   ]
 }

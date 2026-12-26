@@ -25,7 +25,8 @@ async function verifyVersion() {
   const files = ['index.html','docs/home.md','docs/topics.md','docs/paths.md','docs/about.md',
     'styles/custom.css','styles/reading.css','data/articles.json','data/search-index.json',
     'sitemap.xml','robots.txt','topics/index.html','paths/index.html', ...fs.readdirSync(path.join(root,'scripts')).filter(f=>f.endsWith('.js')).map(f=>'scripts/'+f),
-    ...fs.readdirSync(path.join(root,'images/brand')).filter(f=>/\.(svg|png)$/.test(f)).map(f=>'images/brand/'+f),
+    ...fs.readdirSync(path.join(root,'images/brand')).filter(f=>/\.(svg|png|webp)$/.test(f)).map(f=>'images/brand/'+f),
+    ...fs.readdirSync(path.join(root,'styles/fonts')).filter(f=>f.endsWith('.ttf')).map(f=>'styles/fonts/'+f),
     'articles/index.html', ...catalog.articles.map(a=>'articles/'+a.id+'/index.html')];
   const result = {checkedAt:new Date().toISOString(), base, comparison:'working-tree',
     head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),

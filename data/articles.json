@@ -170,13 +170,35 @@
     }
   ],
   "featured": [
+    121,
     120,
     119,
     118,
-    117,
-    116
+    117
   ],
   "articles": [
+    {
+      "id": 121,
+      "title": "PostgreSQL 连接数怎么规划：用 Little 定律计算并发、吞吐与延迟",
+      "originalTitle": "Plan, don't guess: Build a Postgres connection strategy",
+      "topics": ["performance", "ops"],
+      "aliases": ["连接数规划", "连接策略", "连接池容量", "连接风暴", "Little 定律", "利特尔法则", "Little's Law", "排队论", "平均延迟", "连接占用时间", "PgBouncer", "default_pool_size", "max_connections", "HikariCP", "pgbench -C", "Scott Mead", "PgCraftsman"],
+      "type": "blog",
+      "series": "translation",
+      "addedOn": "2026-12-10",
+      "source": {
+        "label": "Scott Mead / PgCraftsman",
+        "url": "https://pgcraftsman.io/posts/postgres-connection-strategy/",
+        "date": "2026-12-08"
+      },
+      "versionNote": "原文压测使用 PostgreSQL 17.10、PgBouncer 1.26。Little 定律使用同层平均值；连接池上限、CPU 并发与 p95 的适用边界见译注。",
+      "validation": {
+        "status": "not-recorded",
+        "date": "2026-12-10",
+        "record": "/maintenance/121-review.md",
+        "note": "已核对公式、表格计算及 PostgreSQL / PgBouncer 文档；未独立复现原作者压测，数据归原作者。"
+      }
+    },
     {
       "id": 120,
       "title": "pgEdge ColdFront：让 PostgreSQL 冷数据也能直接读写",

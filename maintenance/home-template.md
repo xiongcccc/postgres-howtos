@@ -1,15 +1,17 @@
 <section class="home-hero" aria-labelledby="home-title">
-  <h1 id="home-title">PostgreSQL Howto</h1>
+  <h1 id="home-title">PostgreSQL Howto <span class="edition">中文版</span></h1>
   <p class="home-hero__lead">面向真实工程问题的 PostgreSQL 实践知识库。</p>
-  <p class="home-hero__summary">从慢 SQL、锁等待到索引、WAL 与复制，记录问题背后的机制，也整理可以动手验证的方法。</p>
   <!-- HOME_STATS -->
   <!-- HOME_DISCOVERY -->
 </section>
 
+<div class="reading-desk">
+<!-- HOME_FEATURED -->
 <section class="home-section" aria-labelledby="home-problems">
-  <div class="section-heading"><h2 id="home-problems">从一个问题开始</h2><a href="#/docs/find">全部文章</a></div>
+  <div class="section-heading"><h2 id="home-problems">从一个问题开始</h2></div>
   <!-- HOME_PROBLEMS -->
 </section>
+</div>
 
 <section class="home-section" aria-labelledby="home-topics">
   <div class="section-heading"><div><h2 id="home-topics">按专题探索</h2><p class="section-note">含跨专题收录</p></div><a href="#/docs/topics">全部专题</a></div>
@@ -21,8 +23,6 @@
   <!-- HOME_PATHS -->
   <p class="home-secondary-links"><a href="#/docs/series">系列阅读</a><a href="#/docs/find?series=translation">技术译文</a><a href="#/docs/conferences">会议精选</a><a href="#/docs/find?type=blog">技术博客</a></p>
 </section>
-
-<!-- HOME_FEATURED -->
 
 <section class="home-section home-about" aria-labelledby="about-author">
   <div><h2 id="about-author">从 Howto 出发，持续积累</h2></div>

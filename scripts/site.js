@@ -12,19 +12,70 @@
   function save(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
   preference = getSaved('howto-theme', 'auto');
   if (!['auto', 'light', 'dark'].includes(preference)) preference = 'auto';
+  var themeButton = document.querySelector('.theme-toggle');
+  var themeNames = {auto:'跟随系统', light:'浅色', dark:'深色'};
+  var themeIcons = {auto:'monitor', light:'sun', dark:'moon'};
+  var themeChoices = document.createElement('div');
+  themeChoices.className = 'theme-choices';
+  themeChoices.id = 'theme-choices';
+  themeChoices.hidden = true;
+  themeChoices.setAttribute('role','group');
+  themeChoices.setAttribute('aria-label','阅读主题');
+  themeButton.after(themeChoices);
+  themeButton.setAttribute('aria-controls',themeChoices.id);
+  themeButton.setAttribute('aria-expanded','false');
+  Object.keys(themeNames).forEach(function (mode) {
+    var option = document.createElement('button');
+    option.type = 'button';
+    option.dataset.themeChoice = mode;
+    option.innerHTML = icon(themeIcons[mode]) + themeNames[mode] + icon('check');
+    themeChoices.append(option);
+  });
+  function showThemes(open) {
+    themeChoices.hidden = !open;
+    themeButton.setAttribute('aria-expanded', String(open));
+    if (open) themeChoices.querySelector('[aria-pressed="true"]').focus();
+  }
+  themeButton.addEventListener('click', function () { showThemes(themeChoices.hidden); });
+  themeChoices.addEventListener('click', function (event) {
+    var choice = event.target.closest('[data-theme-choice]');
+    if (!choice) return;
+    preference = choice.dataset.themeChoice;
+    save('howto-theme', preference);
+    applyTheme();
+    showThemes(false);
+    themeButton.focus();
+  });
+  function dismissThemes(event) {
+    if (!themeChoices.hidden && !themeChoices.contains(event.target) && !themeButton.contains(event.target)) showThemes(false);
+  }
+  document.addEventListener('pointerdown', dismissThemes);
+  document.addEventListener('focusin', dismissThemes);
+  document.addEventListener('keydown', function (event) {
+    if (themeChoices.hidden) return;
+    if (event.key === 'Escape') { showThemes(false); themeButton.focus(); event.preventDefault(); }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      var options = Array.from(themeChoices.children);
+      var index = options.indexOf(document.activeElement);
+      options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length].focus();
+    }
+  });
   function applyTheme() {
     var dark = preference === 'dark' || (preference === 'auto' && media.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     document.body.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#181c21' : '#ffffff';
-    document.querySelectorAll('.theme-toggle').forEach(function (button) {
-      var label = {auto: '跟随系统', light: '浅色', dark: '深色'}[preference];
-      button.innerHTML = icon({auto: 'monitor', light: 'sun', dark: 'moon'}[preference]);
-      button.title = button.getAttribute('aria-label') === '切换阅读主题' ? '阅读主题：' + label : label;
-      button.setAttribute('aria-label', '阅读主题：' + label + '，点击切换');
-      button.dataset.mode = preference;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--page').trim();
+    themeButton.innerHTML = icon(themeIcons[preference]);
+    themeButton.title = '阅读主题：' + themeNames[preference];
+    themeButton.setAttribute('aria-label', themeButton.title);
+    themeButton.dataset.mode = preference;
+    Array.from(themeChoices.children).forEach(function (option) {
+      option.setAttribute('aria-pressed', String(option.dataset.themeChoice === preference));
     });
+    var viewer = document.getElementById('image-viewer');
+    if (viewer?.open) viewer.syncImage();
   }
   function closeNavigation(restore) {
     document.body.classList.remove('nav-open');
@@ -95,7 +146,6 @@
       pendingContentFocus=target.hash!==location.hash;closeNavigation(false);
       if(!pendingContentFocus)document.querySelector('.markdown-section')?.focus();
     }
-    if (target.matches('.theme-toggle')) { preference = {auto:'light', light:'dark', dark:'auto'}[preference]; save('howto-theme', preference); applyTheme(); }
     if (target.id === 'sidebar-toggle') document.body.classList.contains('nav-open') ? closeNavigation(true) : openNavigation();
     if (target.matches('.sidebar-backdrop,[data-close-nav]')) closeNavigation(true);
     if (target.hasAttribute('data-open-search')) search();
@@ -176,12 +226,17 @@
       preview.addEventListener('error',function(){toggle.disabled=true;setSize(false);});
       window.addEventListener('resize',updateSize);
       viewer.resetImage=function(){setSize(false);toggle.disabled=true;};
-      viewer.updateImageSize=updateSize;
-      viewer.addEventListener('close',function(){if(dialogFocus?.isConnected)dialogFocus.focus();});
+      viewer.syncImage=function(){
+        var figure=dialogFocus.closest('.themed-image');
+        if(figure)dialogFocus=figure.querySelector(document.documentElement.dataset.theme==='dark'?'.figure-dark':'.figure-light')||dialogFocus;
+        preview.src=dialogFocus.currentSrc||dialogFocus.src;
+        preview.alt=dialogFocus.alt;
+        if(preview.complete)updateSize();
+      };
+      viewer.addEventListener('close',function(){if(dialogFocus?.isConnected)dialogFocus.focus({preventScroll:true});});
       viewer.addEventListener('click',function(event){if(event.target===viewer){var r=viewer.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)viewer.close();}});
     }
-    dialogFocus=img;viewer.resetImage();viewer.querySelector('img').src=img.currentSrc||img.src;viewer.querySelector('img').alt=img.alt;viewer.showModal();
-    if(viewer.querySelector('img').complete)viewer.updateImageSize();
+    dialogFocus=img;viewer.resetImage();viewer.showModal();viewer.syncImage();
   }
   document.addEventListener('click',function(event){if(event.target.matches('img[data-zoomable]'))zoomImage(event.target);});
   document.addEventListener('keydown',function(event){if(event.target.matches('img[data-zoomable]')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();zoomImage(event.target);}});

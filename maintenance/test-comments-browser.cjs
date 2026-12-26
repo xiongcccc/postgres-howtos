@@ -40,7 +40,10 @@ parent.postMessage({type:'resize', height:320}, origin);
       assert.equal(requests.length, 0, 'Discovery pages must never contact the comment provider');
       for (const route of ['#/docs/1', '#/docs/1.md?id=explain-analyze-or-explain-analyze-buffers', '/articles/1/']) {
         await go(route);
-        for (let n = 0; n < 3 && await page.locator('.theme-toggle').getAttribute('data-mode') !== mode; n++) await page.locator('.theme-toggle').click();
+        if (await page.locator('.theme-toggle').getAttribute('data-mode') !== mode) {
+          await page.locator('.theme-toggle').click();
+          await page.locator('[data-theme-choice="'+mode+'"]').click();
+        }
         if (!route.includes('?')) assert.equal(await page.locator('.discussion-frame').count(), 0, 'Comments must be lazy');
         const frame = await mount(), url = new URL(await page.locator('.discussion-frame').getAttribute('src'));
         assert.equal(url.searchParams.get('issue-number'), '6'); assert.equal(url.searchParams.has('issue-term'), false);
@@ -56,7 +59,8 @@ parent.postMessage({type:'resize', height:320}, origin);
         assert.equal(await page.locator('.discussion-frame').getAttribute('src'), original);
         assert.equal(await frame.getByLabel('Comment draft').inputValue(), 'test draft - not submitted');
         const expected = mode === 'light' ? 'github-dark' : 'github-light';
-        for (let n = 0; n < 3 && await page.locator('html').getAttribute('data-theme') === mode; n++) await page.locator('.theme-toggle').click();
+        await page.locator('.theme-toggle').click();
+        await page.locator('[data-theme-choice="'+(mode==='light'?'dark':'light')+'"]').click();
         await frame.locator('body[data-theme="' + expected + '"]').waitFor();
         assert.equal(await frame.getByLabel('Comment draft').inputValue(), 'test draft - not submitted');
         await page.evaluate(() => {

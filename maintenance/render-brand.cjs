@@ -1,4 +1,4 @@
-// Raster fallbacks are exports of the editable SVGs, not alternative logos.
+// Export the shared symbol and compose the social card with local homepage art.
 const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
@@ -15,12 +15,26 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
       ['social.svg','social.png',1200,630,'#ffffff']
     ]) {
       const svg = fs.readFileSync(path.join(directory,source),'utf8');
+      const dependencies = {};
+      let style = '';
+      if (source === 'social.svg') {
+        const embed = (file, type) => {
+          const bytes = fs.readFileSync(path.join(directory,file));
+          dependencies[file] = sha(bytes);
+          return 'url(data:'+type+';base64,'+bytes.toString('base64')+')';
+        };
+        style = `
+          @font-face{font-family:Masthead;font-weight:600;src:${embed('../../styles/fonts/title.ttf','font/ttf')}}
+          @font-face{font-family:Scroll;src:${embed('../../styles/fonts/brush.ttf','font/ttf')}}
+          body{background:#fff ${embed('river.webp','image/webp')} right bottom / 100% auto no-repeat}
+        `;
+      }
       const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
-      await page.setContent('<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:'+background+'}svg{display:block;width:100%;height:100%}</style>'+svg);
+      await page.setContent('<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:'+background+'}svg{display:block;width:100%;height:100%}'+style+'</style>'+svg);
       await page.evaluate(() => document.fonts.ready);
       const bytes = await page.screenshot({omitBackground:background==='transparent'});
       fs.writeFileSync(path.join(directory,output),bytes);
-      assets.push({source,output,width,height,sourceSha256:sha(svg),sha256:sha(bytes)});
+      assets.push({source,output,width,height,sourceSha256:sha(svg),sha256:sha(bytes),...(style?{dependencies}:{})});
       await page.close();
     }
     fs.writeFileSync(path.join(directory,'raster-manifest.json'),JSON.stringify({renderer:'Independent Chrome via Playwright; rerun when source SVGs change',assets},null,2)+'\n');

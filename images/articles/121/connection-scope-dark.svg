@@ -1,0 +1,10 @@
+<!-- Adapted from Scott Mead / PgCraftsman, with permission. Labels translated by xiongcc. -->
+<svg viewBox="0 0 760 418" role="img" aria-label="各层资源占用范围的嵌套关系" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif" font-size="13" style="color:#e5e9ee;background:#181c21;--ink:#e5e9ee;--ink-2:#aeb7c3;--ink-3:#8793a2;--copper:#8ccbd2;--paper-2:#263338" xmlns="http://www.w3.org/2000/svg" width="760" height="418">
+<text x="24" y="34" font-size="16" font-weight="600" fill="var(--ink)">每层资源的占用，嵌套在上一层的处理范围内</text>
+<g fill="none" stroke="var(--ink-3)" stroke-width="1.75" stroke-linecap="round"><path d="M30 120 Q31.2 257 29.4 394"></path><path d="M70 188 Q71.2 291 69.4 394"></path><path d="M110 256 Q111.2 325 109.4 394"></path><path d="M150 324 Q151.2 359 149.4 394"></path></g>
+<g><text x="24" y="74" font-size="14" font-weight="600" fill="var(--ink)">应用工作线程</text><text x="24" y="92" font-size="12" fill="var(--ink)">槽位：线程、进程或并发请求处理器</text><text x="24" y="108" font-size="12" fill="var(--ink-2)">占用时间：整个请求</text></g>
+<g><text x="64" y="142" font-size="14" font-weight="600" fill="var(--ink)">客户端连接池（HikariCP、SQLAlchemy、pgx）</text><text x="64" y="160" font-size="12" fill="var(--ink)">槽位：连接池最大容量</text><text x="64" y="176" font-size="12" fill="var(--ink-2)">占用时间：从借出到归还</text></g>
+<g><text x="104" y="210" font-size="14" font-weight="600" fill="var(--ink)">PgBouncer（事务池模式）</text><text x="104" y="228" font-size="12" fill="var(--ink)">槽位：每个数据库 / 用户组合的 default_pool_size</text><text x="104" y="244" font-size="12" fill="var(--ink-2)">占用时间：一个事务</text></g>
+<g><text x="144" y="278" font-size="14" font-weight="600" fill="var(--ink)">PostgreSQL</text><text x="144" y="296" font-size="12" fill="var(--ink)">槽位：max_connections</text><text x="144" y="312" font-size="12" fill="var(--ink-2)">占用时间：后端忙碌期间</text></g>
+<g><text x="184" y="346" font-size="14" font-weight="600" fill="var(--copper)">数据库服务器</text><text x="184" y="364" font-size="12" fill="var(--ink)">槽位：CPU 核心</text><text x="184" y="380" font-size="12" fill="var(--ink-2)">占用时间：查询消耗的 CPU 时间</text></g>
+</svg>

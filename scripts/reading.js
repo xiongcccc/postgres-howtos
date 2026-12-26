@@ -65,7 +65,17 @@
     scheduled=false;if(!toc?.isConnected||!tocHeadings.length)return;
     var active=tocHeadings[0];
     for(var heading of tocHeadings){if(heading.getBoundingClientRect().top<=140)active=heading;else break;}
-    toc.querySelectorAll('a').forEach(function(link){if(link.dataset.heading===active.id)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});
+    var previous=toc.querySelector('[aria-current]');
+    if(previous?.dataset.heading===active.id)return;
+    var link=toc.querySelector('a[data-heading="'+CSS.escape(active.id)+'"]');
+    if(!link)return;
+    previous?.removeAttribute('aria-current');
+    link.setAttribute('aria-current','location');
+    // Keep the active entry visible without moving the article or stealing focus.
+    if(wide.matches && toc.open && !toc.matches(':hover, :focus-within')){
+      var nav=toc.querySelector('nav'), bounds=nav.getBoundingClientRect(), item=link.getBoundingClientRect();
+      if(item.top<bounds.top || item.bottom>bounds.bottom)nav.scrollTop+=item.top-bounds.top-nav.clientHeight/3;
+    }
   }
   function restoreAnchor() {
     var id=staticArticle?location.hash.slice(1):new URLSearchParams(location.hash.split('?')[1]||'').get('id');

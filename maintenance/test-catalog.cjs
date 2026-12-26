@@ -78,7 +78,7 @@ test('collation interpretation is discoverable and has verification evidence',()
   }
 });
 test('generated internal article links exist and titles come from metadata',()=>{
-  const files=['README.md','docs/home.md','_sidebar.md','docs/topics.md','docs/paths.md','docs/conferences.md','docs/series.md','docs/101.md','docs/102.md','docs/103.md','docs/104.md','docs/105.md','docs/106.md','docs/107.md','docs/108.md','docs/109.md','docs/110.md','docs/111.md','docs/112.md','docs/113.md','docs/114.md','docs/115.md','docs/116.md','docs/117.md','docs/118.md','docs/119.md','docs/120.md'];
+  const files=['README.md','docs/home.md','_sidebar.md','docs/topics.md','docs/paths.md','docs/conferences.md','docs/series.md','docs/101.md','docs/102.md','docs/103.md','docs/104.md','docs/105.md','docs/106.md','docs/107.md','docs/108.md','docs/109.md','docs/110.md','docs/111.md','docs/112.md','docs/113.md','docs/114.md','docs/115.md','docs/116.md','docs/117.md','docs/118.md','docs/119.md','docs/120.md','docs/121.md'];
   const map=new Map(catalog.articles.map(a=>[a.id,a]));
   for(const file of files){
     const text=fs.readFileSync(path.join(root,file),'utf8');
@@ -145,7 +145,7 @@ test('PG19 preview is discoverable and distinguishes documentation checks from e
 test('technical blog interpretation has its own source filter and verification evidence',()=>{
   assert.equal(find('multixact_offset_buffers')[0],107);
   assert.equal(find('外键写入')[0],107);
-  assert.deepEqual(find('',{type:'blog'}),[107,108,109,113,114,115,116,117,118,119,120]);
+  assert.deepEqual(find('',{type:'blog'}),[107,108,109,113,114,115,116,117,118,119,120,121]);
   assert.deepEqual(find('',{series:'interpretation',type:'blog',topic:'locks'}),[107]);
   assert.deepEqual(find('',{series:'guide',type:'blog'}),[]);
   const entry=catalog.articles.find(a=>a.id===107);
@@ -321,7 +321,8 @@ test('numeric translation preserves attribution and records technical correction
   assert.match(article,/4512\.880 ms/);
   assert.match(article,/1620\.060 ms/);
   assert.match(article,/Overflow in multiplication of DECIMAL\(18\)/);
-  for(const file of ['docs/topics.md','docs/series.md']) {
+  assert.ok(find('',{series:'translation'}).includes(114));
+  for(const file of ['docs/topics.md']) {
     assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/114(?:\.md|")/);
   }
 });
@@ -373,7 +374,8 @@ test('TOAST translation keeps the technical figure and bounded verification',asy
   assert.match(article,/不会推进新表的 identity 序列/);
   assert.match(article,/29\.4 倍/);
   assert.doesNotMatch(article,/先把.+说具体|反直觉|反人类|讲者|实验完成后/);
-  for(const file of ['docs/home.md','docs/topics.md']) {
+  assert.ok(find('',{series:'translation'}).includes(116));
+  for(const file of ['docs/topics.md']) {
     assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/116(?:\.md|")/);
   }
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/116(?:\.md|")/);
@@ -528,6 +530,66 @@ test('ColdFront translation preserves source SQL and bounds cross-store guarante
     assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/120(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/120(?:\.md|")/);
 });
+test('connection strategy translation keeps diagrams, figures and consistent queueing boundaries',async()=>{
+  assert.deepEqual(find('Scott Mead',{series:'translation',type:'blog'}),[121]);
+  assert.equal(find('Little 定律',{topic:'performance'})[0],121);
+  const entry=catalog.articles.find(a=>a.id===121);
+  assert.equal(entry.source.date,'2026-12-08');
+  assert.equal(entry.addedOn,'2026-12-10');
+  assert.equal(entry.topics[0],'performance');
+  assert.equal(entry.validation.status,'not-recorded');
+  assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
+  assert.match(entry.validation.note,/未独立复现/);
+  const article=fs.readFileSync(path.join(root,'docs/121.md'),'utf8');
+  assert.match(article,/中文翻译与校订：xiongcc/);
+  assert.match(article,/经授权的原文翻译/);
+  assert.match(article,/17\.10/);assert.match(article,/1\.26/);
+  assert.match(article,/同一层、同一统计口径/);
+  assert.match(article,/不是 p95 并发量/);
+  assert.match(article,/包括空闲连接/);
+  assert.match(article,/不是.*20 个正在执行查询的后端|不能直接等同于.*20 个正在执行查询的后端/);
+  assert.match(article,/是否减少网络往返，取决于/);
+  assert.match(article,/66\.7ms/);
+  assert.doesNotMatch(article,/先把.+说具体|反直觉|反人类|讲者|实验完成后|aiContext/);
+  const {marked}=require('../vendor/marked.cjs');
+  const {createHash}=require('node:crypto');
+  const tokens=marked.lexer(article),blocks=tokens.filter(t=>t.type==='code');
+  assert.deepEqual(blocks.map(b=>createHash('sha256').update(b.text).digest('hex')),[
+    '383b7cae58935e46a7571a62b756a5a558f4108ba3d5770c036c432549be6ab6',
+    '86286372baa0d72b9a581e3c20ee96415bd9c561e322c3ebd6b02b48a98e6e66',
+    '1f22f447949bf6eca763b75346cf311f75eabfa315360fca93a51a36d5d50536',
+    'b839d9e1decdb236258c3b9c55044438b010f0f71e74241e572054ca661899f9',
+    '12109a9a2e98396b75443e7bc6ee756212c737cf631452e64812b7a43593b42c'
+  ]);
+  const tables=tokens.filter(t=>t.type==='table');
+  assert.equal(tables.length,2);
+  assert.deepEqual(tables[0].rows.map(r=>r.slice(1).map(c=>c.text)),[
+    ['215,538','0.093','20.0'],['163,009','0.123','20.0'],['1,415','14.133','20.0'],['31,524','0.634','20.0']
+  ]);
+  for(const row of tables[0].rows){
+    const tps=Number(row[1].text.replaceAll(',','')),seconds=Number(row[2].text)/1000;
+    assert.ok(Math.abs(tps*seconds-20)<0.06,'source precision must still give approximately 20 clients');
+  }
+  assert.equal(3000*0.212,636);assert.equal(3000*0.03,90);assert.equal(3000*0.001,3);
+  assert.ok(Math.abs(200/3000-0.0666666666667)<1e-10);
+  const {parseFragment,elements,attribute,textContent}=await import('./html-tools.mjs');
+  const dom=parseFragment(article),figures=elements(dom,n=>n.tagName==='figure');
+  assert.equal(figures.length,2);
+  for(const figure of figures){
+    const images=elements(figure,n=>n.tagName==='img');assert.equal(images.length,2);
+    assert.match(textContent(figure),/Scott Mead/);
+    for(const img of images){
+      const src=attribute(img,'src');assert.ok(fs.existsSync(path.join(root,src)));
+      const svg=fs.readFileSync(path.join(root,src),'utf8');
+      assert.match(svg,/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+      assert.match(svg,/应用工作线程/);assert.match(svg,/占用/);
+      assert.doesNotMatch(svg,/<script|<foreignObject|https?:\/\/(?!www\.w3\.org)/);
+    }
+  }
+  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
+    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/121(?:\.md|")/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/121(?:\.md|")/);
+});
 test('root opens the searchable homepage and local assets exist',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   assert.ok(html.includes('coverpage: false'));
@@ -536,6 +598,14 @@ test('root opens the searchable homepage and local assets exist',()=>{
   assert.ok(!html.includes('clientSecret'));
   assert.ok(!html.includes('lib/plugins/search.min.js'));
   for(const m of html.matchAll(/(?:src|href)="\.\/([^"?]+)(?:\?[^" ]*)?"/g)) assert.ok(fs.existsSync(path.join(root,m[1])),m[1]);
+  for(const css of ['custom.css','reading.css']){
+    const source=fs.readFileSync(path.join(root,'styles',css),'utf8');
+    for(const [,file] of source.matchAll(/url\(\s*["']?([^"'?#)\s]+)/g)){
+      if(/^(data:|https?:|\/\/)/.test(file))continue;
+      const asset=file.startsWith('/')?path.join(root,file):path.resolve(root,'styles',file);
+      assert.ok(fs.statSync(asset).size>0,css+': '+file);
+    }
+  }
 });
 test('catalog totals distinguish technical articles, editorial records and topic memberships',()=>{
   const vm=require('node:vm');const context={window:{}};
@@ -656,6 +726,9 @@ test('brand SVGs and raster exports share one original symbol',()=>{
     const bytes=fs.readFileSync(path.join(directory,item.output));
     assert.equal(hash(bytes),item.sha256,item.output);
     assert.equal(hash(fs.readFileSync(path.join(directory,item.source))),item.sourceSha256,item.source);
+    for(const [file,digest] of Object.entries(item.dependencies||{})){
+      assert.equal(hash(fs.readFileSync(path.join(directory,file))),digest,'Re-export '+item.output+' after changing '+file);
+    }
     assert.equal(bytes.readUInt32BE(16),item.width);assert.equal(bytes.readUInt32BE(20),item.height);
   }
 });
