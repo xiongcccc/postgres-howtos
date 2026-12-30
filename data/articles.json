@@ -170,13 +170,35 @@
     }
   ],
   "featured": [
+    122,
     121,
     120,
     119,
-    118,
-    117
+    118
   ],
   "articles": [
+    {
+      "id": 122,
+      "title": "为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？",
+      "originalTitle": "Why statement_timeout Can't Stop a Query Stuck in ClientWrite",
+      "topics": ["ops", "performance"],
+      "aliases": ["ClientWrite", "ClientRead", "客户端不读数据", "查询超时不生效", "取消查询无效", "等待事件", "pg_stat_activity", "pg_cancel_backend", "pg_terminate_backend", "transaction_timeout", "tcp_user_timeout", "PgBouncer query_timeout", "Shridhar Khanal", "Stormatics"],
+      "type": "blog",
+      "series": "translation",
+      "addedOn": "2026-12-30",
+      "source": {
+        "label": "Shridhar Khanal / Stormatics",
+        "url": "https://stormatics.tech/blogs/postgresql-clientwrite-statement-timeout",
+        "date": "2026-12-28"
+      },
+      "versionNote": "原文测试 PostgreSQL 16 至 19。transaction_timeout 从 17 起可用；tcp_user_timeout 仅用于支持该选项的 TCP 连接。",
+      "validation": {
+        "status": "tested",
+        "date": "2026-12-30",
+        "record": "/maintenance/122-review.md",
+        "note": "在 PostgreSQL 16.14、18.4 上复现写入阻塞时的语句超时、取消与终止，另在 18.4 验证事务超时。Linux TCP 和 PgBouncer 结果来自原作者。"
+      }
+    },
     {
       "id": 121,
       "title": "PostgreSQL 连接数怎么规划：用 Little 定律计算并发、吞吐与延迟",

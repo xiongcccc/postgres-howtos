@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？ | PostgreSQL Howto 中文版</title>
+  <meta name="description" content="为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？。原文测试 PostgreSQL 16 至 19。transaction_timeout 从 17 起可用；tcp_user_timeout 仅用于支持该选项的 TCP 连接。">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://postgres-howto.cn/articles/122/">
+  <meta property="og:title" content="为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？ | PostgreSQL Howto 中文版">
+  <meta property="og:description" content="为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？。原文测试 PostgreSQL 16 至 19。transaction_timeout 从 17 起可用；tcp_user_timeout 仅用于支持该选项的 TCP 连接。">
+  <meta property="og:url" content="https://postgres-howto.cn/articles/122/">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://postgres-howto.cn/images/brand/social.png?v=7b2596a5c4a75ce0">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PostgreSQL Howto 中文版">
+  <link rel="icon" href="/images/brand/favicon-32.png?v=c1600b98270be8c9" sizes="32x32" type="image/png">
+  <link rel="icon" href="/images/brand/favicon.svg?v=af6eec660ac50013" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/brand/touch-180.png?v=301dc66349fb0874" sizes="180x180">
+  <script>(function(){var m='auto';try{m=localStorage.getItem('howto-theme')||'auto';}catch(_){}var d=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.style.colorScheme=d?'dark':'light';})();</script>
+  <link rel="stylesheet" href="/styles/custom.css?v=843539de10953514">
+  <link rel="stylesheet" href="/styles/reading.css?v=288e7106f43bdeee">
+<script id="article-schema" type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？","inLanguage":"zh-CN","url":"https://postgres-howto.cn/articles/122/","mainEntityOfPage":"https://postgres-howto.cn/articles/122/","citation":"https://stormatics.tech/blogs/postgresql-clientwrite-statement-timeout","keywords":["ClientWrite","ClientRead","客户端不读数据","查询超时不生效","取消查询无效","等待事件","pg_stat_activity","pg_cancel_backend","pg_terminate_backend","transaction_timeout","tcp_user_timeout","PgBouncer query_timeout","Shridhar Khanal","Stormatics"],"datePublished":"2026-12-30"}</script>
+</head>
+<body class="reading-article" data-static-page data-static-article="122">
+  <a class="skip-link" href="#main" data-skip>跳至正文</a>
+  <header class="site-header">
+    <button id="sidebar-toggle" class="icon-button mobile-menu js-only" type="button" aria-label="打开导航" aria-controls="site-sidebar" aria-expanded="false" title="打开导航"><span class="icon icon-menu" aria-hidden="true"></span></button>
+    <a class="site-brand" href="/" aria-label="PostgreSQL Howto 中文版首页"><span class="brand-icon" aria-hidden="true"><img class="brand-light" src="/images/brand/symbol.svg?v=ee5ccb020f76ddeb" width="32" height="32" alt=""><img class="brand-dark" src="/images/brand/symbol-dark.svg?v=eaa5d1446a0d0d96" width="32" height="32" alt=""></span><span class="brand-wordmark">PostgreSQL <strong>Howto</strong><small>中文版</small></span></a>
+    <nav class="app-nav" aria-label="主导航"><a href="/">首页</a><a href="/topics/">专题</a><a href="/paths/">学习路径</a><a href="/articles/">全部文章</a><a href="https://github.com/xiongcccc/postgres-howto" target="_blank" rel="noopener">GitHub</a></nav>
+    <div class="header-tools js-only"><button class="icon-button" type="button" data-open-search aria-label="搜索文章" aria-keyshortcuts="Control+K Meta+K" title="搜索文章 (Ctrl / Cmd + K)"><span class="icon icon-search" aria-hidden="true"></span></button><button class="icon-button theme-toggle" aria-label="切换阅读主题" title="切换阅读主题"><span class="icon icon-monitor" aria-hidden="true"></span></button></div>
+  </header>
+  <button class="sidebar-backdrop" type="button" aria-label="关闭导航" tabindex="-1" hidden></button>
+  <aside class="sidebar" id="site-sidebar" aria-label="文章导航"><div class="sidebar-nav"><div class="sidebar-heading"><span>知识导航</span><button class="icon-button" data-close-nav aria-label="关闭导航" title="关闭导航"><span class="icon icon-x" aria-hidden="true"></span></button></div><nav class="catalog-navigation" aria-label="文章分类"><ul class="catalog-pages"><li><a href="/#/README">首页</a></li><li><a href="/#/docs/topics">专题</a></li><li><a href="/#/docs/paths">学习路径</a></li><li><a href="/articles/">全部文章</a></li></ul><p class="sidebar-label">技术专题 <span>主归属文章</span></p><details data-topic="performance"><summary><span>查询性能与观测</span><small>21</small></summary><ul><li><a href="/articles/121/"><span class="article-number">121</span><span>PostgreSQL 连接数怎么规划：用 Little 定律计算并发、吞吐与延迟</span></a></li><li><a href="/articles/117/"><span class="article-number">117</span><span>PostgreSQL 在等待什么：为什么等待事件仪表盘解释不了单个慢请求</span></a></li><li><a href="/articles/115/"><span class="article-number">115</span><span>PostgreSQL 中的查询计划重写</span></a></li><li><a href="/articles/114/"><span class="article-number">114</span><span>为什么 PostgreSQL 的 numeric 类型这么慢？</span></a></li><li><a href="/articles/110/"><span class="article-number">110</span><span>PostgreSQL 优化器提示：怎样干预和稳定执行计划</span></a></li><li><a href="/articles/108/"><span class="article-number">108</span><span>一条坏 SQL 会拖垮 PostgreSQL 吗？理解查询内存与故障隔离</span></a></li><li><a href="/articles/101/"><span class="article-number">101</span><span>PostgreSQL 性能排查：规划开销、分区锁与表膨胀</span></a></li><li><a href="/articles/1/"><span class="article-number">1</span><span>EXPLAIN 为什么应该带 BUFFERS</span></a></li><li><a href="/articles/5/"><span class="article-number">5</span><span>pg_stat_statements 入门</span></a></li><li><a href="/articles/6/"><span class="article-number">6</span><span>pg_stat_statements 进阶</span></a></li><li><a href="/articles/7/"><span class="article-number">7</span><span>pg_stat_statements 深入使用</span></a></li><li><a href="/articles/10/"><span class="article-number">10</span><span>使用 FlameGraph 和 eBPF/perf 排查性能</span></a></li><li><a href="/articles/11/"><span class="article-number">11</span><span>临时监控方法</span></a></li><li><a href="/articles/12/"><span class="article-number">12</span><span>为 pg_stat_statements 找到真实 SQL 样例</span></a></li><li><a href="/articles/13/"><span class="article-number">13</span><span>如何做基准测试</span></a></li><li><a href="/articles/14/"><span class="article-number">14</span><span>如何判断一个查询是否太慢</span></a></li><li><a href="/articles/50/"><span class="article-number">50</span><span>基准测试迭代前后的准备工作</span></a></li><li><a href="/articles/56/"><span class="article-number">56</span><span>让非生产环境 Planner 更像生产环境</span></a></li><li><a href="/articles/89/"><span class="article-number">89</span><span>OLTP 粗略配置调优</span></a></li><li><a href="/articles/92/"><span class="article-number">92</span><span>work_mem 调优</span></a></li><li><a href="/articles/94/"><span class="article-number">94</span><span>运行 ANALYZE 收集统计信息</span></a></li></ul></details><details data-topic="ops" open data-current-topic="true"><summary><span>运维排障与日常工具</span><small>23</small></summary><ul><li><a href="/articles/122/" aria-current="page"><span class="article-number">122</span><span>为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？</span></a></li><li><a href="/articles/113/"><span class="article-number">113</span><span>PostgreSQL 连接意外关闭：server closed the connection unexpectedly</span></a></li><li><a href="/articles/2/"><span class="article-number">2</span><span>排查并加速 Postgres 停止和重启</span></a></li><li><a href="/articles/3/"><span class="article-number">3</span><span>排查 Postgres 启动缓慢</span></a></li><li><a href="/articles/8/"><span class="article-number">8</span><span>加速大库 pg_dump</span></a></li><li><a href="/articles/19/"><span class="article-number">19</span><span>导入 CSV 到 Postgres</span></a></li><li><a href="/articles/20/"><span class="article-number">20</span><span>使用 pg_restore</span></a></li><li><a href="/articles/21/"><span class="article-number">21</span><span>不发额外查询设置 application_name</span></a></li><li><a href="/articles/25/"><span class="article-number">25</span><span>如何退出 psql</span></a></li><li><a href="/articles/27/"><span class="article-number">27</span><span>在 Ubuntu 22.04 编译 Postgres</span></a></li><li><a href="/articles/34/"><span class="article-number">34</span><span>初步配置调优</span></a></li><li><a href="/articles/47/"><span class="article-number">47</span><span>安装带 plpython3u 的 Postgres 16</span></a></li><li><a href="/articles/49/"><span class="article-number">49</span><span>在 psql 脚本中使用变量</span></a></li><li><a href="/articles/51/"><span class="article-number">51</span><span>通过观察 psql 学习元数据</span></a></li><li><a href="/articles/58/"><span class="article-number">58</span><span>使用 Docker 运行 Postgres</span></a></li><li><a href="/articles/59/"><span class="article-number">59</span><span>psql 调优</span></a></li><li><a href="/articles/68/"><span class="article-number">68</span><span>psql 快捷操作</span></a></li><li><a href="/articles/81/"><span class="article-number">81</span><span>在 psql 中绘图</span></a></li><li><a href="/articles/86/"><span class="article-number">86</span><span>修复 psql 中的 \\e 编辑器问题</span></a></li><li><a href="/articles/87/"><span class="article-number">87</span><span>修改数据库中所有对象所有者</span></a></li><li><a href="/articles/88/"><span class="article-number">88</span><span>面向 OLTP 的 Linux 参数调优</span></a></li><li><a href="/articles/90/"><span class="article-number">90</span><span>使用 lib_pgquery 归一化和匹配查询</span></a></li><li><a href="/articles/91/"><span class="article-number">91</span><span>格式化 psql 脚本文本输出</span></a></li></ul></details><details data-topic="locks"><summary><span>锁、事务与在线变更</span><small>19</small></summary><ul><li><a href="/articles/107/"><span class="article-number">107</span><span>外键写入为什么会变慢：理解 PostgreSQL 的 MultiXact 与长事务</span></a></li><li><a href="/articles/104/"><span class="article-number">104</span><span>SQL 很快，事务却在排队：PostgreSQL OLTP 锁竞争</span></a></li><li><a href="/articles/99/"><span class="article-number">99</span><span>如何安全执行 PostgreSQL 在线变更：DDL、数据回填与批量删除</span></a></li><li><a href="/articles/100/"><span class="article-number">100</span><span>如何排查 LISTEN／NOTIFY 引起的提交阻塞</span></a></li><li><a href="/articles/22/"><span class="article-number">22</span><span>heavyweight locks 分析：基础</span></a></li><li><a href="/articles/30/"><span class="article-number">30</span><span>处理 OLTP 长事务</span></a></li><li><a href="/articles/33/"><span class="article-number">33</span><span>无停机重定义主键</span></a></li><li><a href="/articles/35/"><span class="article-number">35</span><span>使用子事务</span></a></li><li><a href="/articles/36/"><span class="article-number">36</span><span>单条查询实现 find-or-insert</span></a></li><li><a href="/articles/37/"><span class="article-number">37</span><span>无停机启用 data checksums</span></a></li><li><a href="/articles/42/"><span class="article-number">42</span><span>heavyweight locks 分析：锁树</span></a></li><li><a href="/articles/55/"><span class="article-number">55</span><span>删除列</span></a></li><li><a href="/articles/60/"><span class="article-number">60</span><span>添加列</span></a></li><li><a href="/articles/69/"><span class="article-number">69</span><span>无停机添加 CHECK 约束</span></a></li><li><a href="/articles/70/"><span class="article-number">70</span><span>添加外键</span></a></li><li><a href="/articles/71/"><span class="article-number">71</span><span>理解 DDL 被什么阻塞</span></a></li><li><a href="/articles/72/"><span class="article-number">72</span><span>移除外键</span></a></li><li><a href="/articles/73/"><span class="article-number">73</span><span>heavyweight locks 分析：持久监控</span></a></li><li><a href="/articles/83/"><span class="article-number">83</span><span>修改 Postgres 参数</span></a></li></ul></details><details data-topic="indexes"><summary><span>索引治理</span><small>10</small></summary><ul><li><a href="/articles/111/"><span class="article-number">111</span><span>PostgreSQL B-tree 为什么快：有序查找、复合索引与 skip scan</span></a></li><li><a href="/articles/15/"><span class="article-number">15</span><span>监控 CREATE INDEX / REINDEX 进度</span></a></li><li><a href="/articles/18/"><span class="article-number">18</span><span>过度索引</span></a></li><li><a href="/articles/53/"><span class="article-number">53</span><span>索引维护</span></a></li><li><a href="/articles/54/"><span class="article-number">54</span><span>使用 pg_amcheck 检查 btree 索引损坏</span></a></li><li><a href="/articles/61/"><span class="article-number">61</span><span>创建索引：基础</span></a></li><li><a href="/articles/62/"><span class="article-number">62</span><span>创建索引：进阶</span></a></li><li><a href="/articles/75/"><span class="article-number">75</span><span>查找未使用索引</span></a></li><li><a href="/articles/76/"><span class="article-number">76</span><span>查找冗余索引</span></a></li><li><a href="/articles/79/"><span class="article-number">79</span><span>并行重建大量索引并避免死锁</span></a></li></ul></details><details data-topic="storage"><summary><span>存储、WAL 与 Vacuum</span><small>22</small></summary><ul><li><a href="/articles/120/"><span class="article-number">120</span><span>pgEdge ColdFront：让 PostgreSQL 冷数据也能直接读写</span></a></li><li><a href="/articles/116/"><span class="article-number">116</span><span>PostgreSQL TOAST：大字段存储与性能的取舍</span></a></li><li><a href="/articles/112/"><span class="article-number">112</span><span>PostgreSQL 写入成功之后：缓存、刷盘与掉电安全</span></a></li><li><a href="/articles/102/"><span class="article-number">102</span><span>Autovacuum 为什么跟不上：清理受阻、任务积压与执行缓慢</span></a></li><li><a href="/articles/4/"><span class="article-number">4</span><span>理解 tuple 在表中的稀疏存储</span></a></li><li><a href="/articles/9/"><span class="article-number">9</span><span>理解 LSN 和 WAL 文件名</span></a></li><li><a href="/articles/16/"><span class="article-number">16</span><span>容易踩坑的 Postgres 特性</span></a></li><li><a href="/articles/26/"><span class="article-number">26</span><span>检查 btree 索引损坏</span></a></li><li><a href="/articles/31/"><span class="article-number">31</span><span>排查 pg_wal 目录增长</span></a></li><li><a href="/articles/39/"><span class="article-number">39</span><span>如何破坏数据库：制造损坏</span></a></li><li><a href="/articles/40/"><span class="article-number">40</span><span>如何破坏数据库：模拟 XID 回卷</span></a></li><li><a href="/articles/41/"><span class="article-number">41</span><span>如何破坏数据库：有害负载</span></a></li><li><a href="/articles/44/"><span class="article-number">44</span><span>监控 XID 回卷风险</span></a></li><li><a href="/articles/45/"><span class="article-number">45</span><span>监控 xmin horizon 避免回卷和膨胀</span></a></li><li><a href="/articles/46/"><span class="article-number">46</span><span>处理 bloat</span></a></li><li><a href="/articles/52/"><span class="article-number">52</span><span>降低 WAL 生成速率</span></a></li><li><a href="/articles/66/"><span class="article-number">66</span><span>一个 page 能插入多少 tuple</span></a></li><li><a href="/articles/67/"><span class="article-number">67</span><span>Autovacuum 队列和进度</span></a></li><li><a href="/articles/74/"><span class="article-number">74</span><span>刷新 OS page cache 和 Postgres buffer pool</span></a></li><li><a href="/articles/80/"><span class="article-number">80</span><span>查找有 int4 主键溢出风险的表</span></a></li><li><a href="/articles/84/"><span class="article-number">84</span><span>列顺序与存储优化：Column Tetris</span></a></li><li><a href="/articles/85/"><span class="article-number">85</span><span>快速检查值的数据类型和存储大小</span></a></li></ul></details><details data-topic="sql"><summary><span>SQL、数据建模与扩展玩法</span><small>13</small></summary><ul><li><a href="/articles/118/"><span class="article-number">118</span><span>PostgreSQL 的 json 与 jsonb：存储大小和性能实测</span></a></li><li><a href="/articles/103/"><span class="article-number">103</span><span>PostgreSQL 排序规则：文本比较、索引与升级风险</span></a></li><li><a href="/articles/23/"><span class="article-number">23</span><span>在 Postgres 中调用 OpenAI API 实现语义搜索和 GPT Chat</span></a></li><li><a href="/articles/24/"><span class="article-number">24</span><span>使用元数据</span></a></li><li><a href="/articles/28/"><span class="article-number">28</span><span>数组使用：基础</span></a></li><li><a href="/articles/29/"><span class="article-number">29</span><span>数组使用：进阶</span></a></li><li><a href="/articles/32/"><span class="article-number">32</span><span>加速批量加载</span></a></li><li><a href="/articles/43/"><span class="article-number">43</span><span>SQL 格式化与风格指南</span></a></li><li><a href="/articles/48/"><span class="article-number">48</span><span>生成测试数据</span></a></li><li><a href="/articles/64/"><span class="article-number">64</span><span>使用 UUID</span></a></li><li><a href="/articles/65/"><span class="article-number">65</span><span>UUID v7 与分区</span></a></li><li><a href="/articles/78/"><span class="article-number">78</span><span>使用创建时间和统计信息估算大表同比增长</span></a></li><li><a href="/articles/82/"><span class="article-number">82</span><span>用 SQL 绘制霜花图案</span></a></li></ul></details><details data-topic="replication"><summary><span>复制、校验与升级</span><small>7</small></summary><ul><li><a href="/articles/109/"><span class="article-number">109</span><span>备库查询为什么被取消：WAL 回放冲突与等待预算</span></a></li><li><a href="/articles/106/"><span class="article-number">106</span><span>PostgreSQL 19 值得关注什么：在线维护、复制改进与升级变化</span></a></li><li><a href="/articles/105/"><span class="article-number">105</span><span>深入 PostgreSQL 逻辑复制：性能测试、历史快照与故障恢复</span></a></li><li><a href="/articles/17/"><span class="article-number">17</span><span>判断复制延迟</span></a></li><li><a href="/articles/57/"><span class="article-number">57</span><span>将物理副本转换为逻辑副本</span></a></li><li><a href="/articles/77/"><span class="article-number">77</span><span>大型高负载集群的无停机大版本升级</span></a></li><li><a href="/articles/93/"><span class="article-number">93</span><span>排查流复制延迟</span></a></li></ul></details><details data-topic="practice"><summary><span>实践剖析</span><small>3</small></summary><ul><li><a href="/articles/96/"><span class="article-number">96</span><span>为什么 actual time 和 Execution Time 有很大差异？</span></a></li><li><a href="/articles/97/"><span class="article-number">97</span><span>深入浅出 bpftrace 分析 PostgreSQL</span></a></li><li><a href="/articles/98/"><span class="article-number">98</span><span>当 PostgreSQL 慢在数据库之外：用 bpftrace 打通 SQL 与内核观测</span></a></li></ul></details><details data-topic="engineering"><summary><span>工程实践与后记</span><small>4</small></summary><ul><li><a href="/articles/119/"><span class="article-number">119</span><span>PostgreSQL 数据库分支：从模板克隆到生产快照</span></a></li><li><a href="/articles/38/"><span class="article-number">38</span><span>如何不把 DBA/DBRE 工作搞砸</span></a></li><li><a href="/articles/63/"><span class="article-number">63</span><span>如何帮助别人</span></a></li><li><a href="/articles/95/"><span class="article-number">95</span><span>后记</span></a></li></ul></details><div class="sidebar-resources"><a href="/#/docs/series">系列阅读</a><a href="/#/docs/conferences">会议精选</a><a href="/#/docs/about">关于项目</a></div></nav></div></aside>
+  <main class="content"><article id="main" class="markdown-section" tabindex="-1"><div class="article-topline"><nav class="breadcrumbs" aria-label="面包屑"><a href="/">首页</a><span aria-hidden="true">/</span><a href="/topics/#topic-ops">运维排障与日常工具</a></nav></div><h1 id="why-statement_timeout-cant-stop-a-query-stuck-in-clientwrite">为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？</h1><div class="article-meta"><p class="article-kicker"><a href="/#/docs/find?series=translation">技术译文</a> · 技术博客 <span class="article-id">#122</span> <time datetime="2026-12-30">收录于 2026-12-30</time></p><p class="article-version">原文测试 PostgreSQL 16 至 19。transaction_timeout 从 17 起可用；tcp_user_timeout 仅用于支持该选项的 TCP 连接。</p><details><summary>来源与验证说明</summary><dl><dt>原题</dt><dd>Why statement_timeout Can&#39;t Stop a Query Stuck in ClientWrite</dd><dt>来源</dt><dd><a href="https://stormatics.tech/blogs/postgresql-clientwrite-statement-timeout" target="_blank" rel="noopener">Shridhar Khanal / Stormatics</a></dd><dt>中文翻译与校订</dt><dd>xiongcc</dd><dt>验证状态</dt><dd>在 PostgreSQL 16.14、18.4 上复现写入阻塞时的语句超时、取消与终止，另在 18.4 验证事务超时。Linux TCP 和 PgBouncer 结果来自原作者。（2026-12-30） <a href="/#/maintenance/122-review">验证记录</a></dd></dl></details></div><details class="article-toc"><summary>本页目录<span class="icon icon-chevron-down" aria-hidden="true"></span></summary><nav aria-label="本页目录"><ol><li class="toc-level-2"><a data-heading="哪些操作能让查询停下来？" href="#%E5%93%AA%E4%BA%9B%E6%93%8D%E4%BD%9C%E8%83%BD%E8%AE%A9%E6%9F%A5%E8%AF%A2%E5%81%9C%E4%B8%8B%E6%9D%A5%EF%BC%9F">哪些操作能让查询停下来？</a></li><li class="toc-level-2"><a data-heading="clientwrite-在等什么？" href="#clientwrite-%E5%9C%A8%E7%AD%89%E4%BB%80%E4%B9%88%EF%BC%9F">ClientWrite 在等什么？</a></li><li class="toc-level-2"><a data-heading="在笔记本上能复现吗？" href="#%E5%9C%A8%E7%AC%94%E8%AE%B0%E6%9C%AC%E4%B8%8A%E8%83%BD%E5%A4%8D%E7%8E%B0%E5%90%97%EF%BC%9F">在笔记本上能复现吗？</a></li><li class="toc-level-3"><a data-heading="第一步：启动-postgresql" href="#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%9A%E5%90%AF%E5%8A%A8-postgresql">第一步：启动 PostgreSQL</a></li><li class="toc-level-3"><a data-heading="第二步：执行查询，暂停-psql（终端一）" href="#%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%9A%E6%89%A7%E8%A1%8C%E6%9F%A5%E8%AF%A2%EF%BC%8C%E6%9A%82%E5%81%9C-psql%EF%BC%88%E7%BB%88%E7%AB%AF%E4%B8%80%EF%BC%89">第二步：执行查询，暂停 psql（终端一）</a></li><li class="toc-level-3"><a data-heading="第三步：查看会话（终端二）" href="#%E7%AC%AC%E4%B8%89%E6%AD%A5%EF%BC%9A%E6%9F%A5%E7%9C%8B%E4%BC%9A%E8%AF%9D%EF%BC%88%E7%BB%88%E7%AB%AF%E4%BA%8C%EF%BC%89">第三步：查看会话（终端二）</a></li><li class="toc-level-3"><a data-heading="第四步：尝试取消查询（终端二）" href="#%E7%AC%AC%E5%9B%9B%E6%AD%A5%EF%BC%9A%E5%B0%9D%E8%AF%95%E5%8F%96%E6%B6%88%E6%9F%A5%E8%AF%A2%EF%BC%88%E7%BB%88%E7%AB%AF%E4%BA%8C%EF%BC%89">第四步：尝试取消查询（终端二）</a></li><li class="toc-level-3"><a data-heading="第五步：让-psql-继续读数据（终端一）" href="#%E7%AC%AC%E4%BA%94%E6%AD%A5%EF%BC%9A%E8%AE%A9-psql-%E7%BB%A7%E7%BB%AD%E8%AF%BB%E6%95%B0%E6%8D%AE%EF%BC%88%E7%BB%88%E7%AB%AF%E4%B8%80%EF%BC%89">第五步：让 psql 继续读数据（终端一）</a></li><li class="toc-level-3"><a data-heading="第六步：这次直接终止会话（终端二）" href="#%E7%AC%AC%E5%85%AD%E6%AD%A5%EF%BC%9A%E8%BF%99%E6%AC%A1%E7%9B%B4%E6%8E%A5%E7%BB%88%E6%AD%A2%E4%BC%9A%E8%AF%9D%EF%BC%88%E7%BB%88%E7%AB%AF%E4%BA%8C%EF%BC%89">第六步：这次直接终止会话（终端二）</a></li><li class="toc-level-2"><a data-heading="为什么取消查询得等，终止会话却不用？" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%96%E6%B6%88%E6%9F%A5%E8%AF%A2%E5%BE%97%E7%AD%89%EF%BC%8C%E7%BB%88%E6%AD%A2%E4%BC%9A%E8%AF%9D%E5%8D%B4%E4%B8%8D%E7%94%A8%EF%BC%9F">为什么取消查询得等，终止会话却不用？</a></li><li class="toc-level-2"><a data-heading="能让连接自动断开吗？" href="#%E8%83%BD%E8%AE%A9%E8%BF%9E%E6%8E%A5%E8%87%AA%E5%8A%A8%E6%96%AD%E5%BC%80%E5%90%97%EF%BC%9F">能让连接自动断开吗？</a></li><li class="toc-level-2"><a data-heading="回到开头那条查询" href="#%E5%9B%9E%E5%88%B0%E5%BC%80%E5%A4%B4%E9%82%A3%E6%9D%A1%E6%9F%A5%E8%AF%A2">回到开头那条查询</a></li><li class="toc-level-2"><a data-heading="参考资料" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99">参考资料</a></li></ol></nav></details>
+<p>原作者：Shridhar Khanal，Stormatics。原文发表于 2026 年 12 月 28 日：<a href="https://stormatics.tech/blogs/postgresql-clientwrite-statement-timeout">Why statement_timeout Can&#39;t Stop a Query Stuck in ClientWrite</a>。</p>
+<p>中文翻译与校订：xiongcc。</p>
+<p>我们把 <code>statement_timeout</code> 设成了 5 分钟，心想再慢的查询，跑到 5 分钟也该停了。可打开 <code>pg_stat_activity</code> 一看，有条查询已经跑了 3 个小时，状态还是 <code>active</code>，等在 <code>ClientWrite</code> 上。我们对它执行了 <code>pg_cancel_backend()</code>，函数返回 <code>true</code>，查询却还在。</p>
+<p>PostgreSQL 并没有出错。后端进程在等客户端把结果读走。客户端一直不读，取消请求也只好等着。</p>
+<h2 id="哪些操作能让查询停下来？">哪些操作能让查询停下来？</h2>
+<ul>
+<li>查询一直等在 <code>ClientWrite</code> 上时，后端可能正试图把结果发给一个已经停止读取的客户端。</li>
+<li>在这种情况下，<code>statement_timeout</code> 和 <code>transaction_timeout</code> 都会到期，<code>pg_cancel_backend()</code> 也能发出取消信号。只要连接还在、写入一直受阻，后端就得等客户端恢复读取后才能处理这些请求。</li>
+<li><code>pg_terminate_backend()</code> 能直接终止会话，查询也就随之结束了。</li>
+<li>要让这类连接自动断开，可以考虑 TCP 的 <code>tcp_user_timeout</code> 或 PgBouncer 的 <code>query_timeout</code>。</li>
+</ul>
+<figure class="themed-image">
+  <picture>
+    <source media="(max-width: 600px)" srcset="/images/articles/122/clientwrite-mobile.jpg" width="1200" height="2199">
+    <img src="/images/articles/122/clientwrite.jpg" width="1600" height="1080" alt="客户端停止读取，两端的套接字缓冲区先后写满。后端等待发送空间，取消请求也得等；终止会话则可以直接断开连接。">
+  </picture>
+  <figcaption>图：Stormatics。红色表示请求仍在等待处理，绿色表示会话已终止。transaction_timeout 从 PostgreSQL 17 开始提供。</figcaption>
+</figure>
+
+<h2 id="clientwrite-在等什么？">ClientWrite 在等什么？</h2>
+<p>每个客户端连接都有一个专门为它服务的 PostgreSQL 进程，我们称之为后端进程。后端通过套接字（socket）把结果发给客户端。套接字是操作系统管理的通信端点，连接两端各有自己的缓冲区。</p>
+<p>以网络连接为例，后端先把一行行结果写进数据库服务器上的发送缓冲区。服务器的操作系统再通过网络，把这些数据送到客户端机器的接收缓冲区。<code>psql</code> 这样的应用程序从中读走数据，就腾出了空间，后面的结果可以接着送过来。</p>
+<p>假如应用程序读到一半停了呢？客户端的接收缓冲区只进不出，很快就满了。客户端操作系统告诉服务器，自己已经没有空间再接收数据了。于是，待发送的数据开始在服务器这边积压。等发送缓冲区也满了，后端连下一行都写不进去，只能停下来等。</p>
+<p>在 <code>pg_stat_activity</code> 里，有两列能告诉我们后端在等什么。<code>wait_event_type</code> 是等待的类别，<code>wait_event</code> 是具体的等待事件。这里的 <code>Client</code> 表示后端在等待与应用程序相连的套接字上发生某种活动。下面这三种等待值得区分：</p>
+<div class="table-scroll" role="region" aria-label="表格，可横向滚动" tabindex="0"><table>
+<thead>
+<tr>
+<th>wait_event_type</th>
+<th>wait_event</th>
+<th>后端在等什么</th>
+<th>常见的 state</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Client</code></td>
+<td><code>ClientRead</code></td>
+<td>客户端发来下一条命令</td>
+<td><code>idle</code> 或 <code>idle in transaction</code></td>
+</tr>
+<tr>
+<td><code>Client</code></td>
+<td><code>ClientWrite</code></td>
+<td>发送缓冲区腾出空间，以便继续发送结果</td>
+<td><code>active</code></td>
+</tr>
+<tr>
+<td><code>IO</code></td>
+<td><code>DataFileRead</code></td>
+<td>从表或索引的数据文件中读取数据</td>
+<td><code>active</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>空闲会话等在 <code>ClientRead</code> 上很正常，后端在等应用发来下一条命令。开头那条查询则是 <code>active</code>，等在 <code>ClientWrite</code> 上，结果还没发完。要是同样处于 <code>active</code> 状态，等的却是 <code>DataFileRead</code>，就该去看数据文件的读取情况了。</p>
+<p>实际排查时，我们常见的情形有几种：应用拿到一部分结果后卡住了，客户端进程被暂停了，或者中间某段网络不再传输数据。</p>
+<h2 id="在笔记本上能复现吗？">在笔记本上能复现吗？</h2>
+<p>一个 PostgreSQL 容器、两个终端就够了。我们用 <code>kill -STOP</code> 暂停客户端进程。这样一来，连接还在，客户端却不再读数据，跟应用卡住时很像。</p>
+<h3 id="第一步：启动-postgresql">第一步：启动 PostgreSQL</h3>
+<p>这里用的是 PostgreSQL 18 官方镜像。我们在 PostgreSQL 16.15、17.12、18.7 和 19.0 上都观察到了同样的现象。</p>
+<div class="code-block"><div class="code-toolbar"><span>Shell</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="bash" data-code-kind="code" tabindex="0" aria-label="Shell 代码"><code><span class="token function">docker</span> run <span class="token parameter variable">-d</span> <span class="token parameter variable">--name</span> pg-clientwrite-test <span class="token parameter variable">-e</span> <span class="token assign-left variable">POSTGRES_PASSWORD</span><span class="token operator">=</span>postgres postgres:18
+</code></pre></div>
+<h3 id="第二步：执行查询，暂停-psql（终端一）">第二步：执行查询，暂停 psql（终端一）</h3>
+<p>这条查询会返回 500 万行，每行 1,000 个字符，套接字缓冲区远远装不下。我们把 <code>statement_timeout</code> 设为 5 秒。查询开头的 <code>pg_sleep(2)</code> 留了两秒钟，正好够我们在第一行结果发出之前暂停 <code>psql</code>。</p>
+<p>先进入容器：</p>
+<div class="code-block"><div class="code-toolbar"><span>Shell</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="bash" data-code-kind="code" tabindex="0" aria-label="Shell 代码"><code><span class="token function">docker</span> <span class="token builtin class-name">exec</span> <span class="token parameter variable">-it</span> pg-clientwrite-test <span class="token function">bash</span>
+</code></pre></div>
+<p>在容器的 Bash 中一起执行下面两行。第一行让 <code>psql</code> 在后台运行，第二行等一秒钟，再暂停刚才启动的进程：</p>
+<div class="code-block"><div class="code-toolbar"><span>Shell</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="bash" data-code-kind="code" tabindex="0" aria-label="Shell 代码"><code><span class="token assign-left variable">PGOPTIONS</span><span class="token operator">=</span><span class="token string">'-c statement_timeout=5s'</span> psql <span class="token parameter variable">-U</span> postgres <span class="token parameter variable">-c</span> <span class="token string">"SELECT repeat('x', 1000) FROM pg_sleep(2), generate_series(1, 5000000)"</span> <span class="token operator">></span> /dev/null <span class="token operator">&amp;</span>
+<span class="token function">sleep</span> <span class="token number">1</span><span class="token punctuation">;</span> <span class="token function">kill</span> <span class="token parameter variable">-STOP</span> <span class="token variable">$!</span>
+</code></pre></div>
+<h3 id="第三步：查看会话（终端二）">第三步：查看会话（终端二）</h3>
+<p>再开一个终端，连接同一个容器里的 PostgreSQL：</p>
+<div class="code-block"><div class="code-toolbar"><span>Shell</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="bash" data-code-kind="code" tabindex="0" aria-label="Shell 代码"><code><span class="token function">docker</span> <span class="token builtin class-name">exec</span> <span class="token parameter variable">-it</span> pg-clientwrite-test psql <span class="token parameter variable">-U</span> postgres
+</code></pre></div>
+<p>查询开始约 15 秒后，看看这个会话。<code>running_for</code> 是从本次查询开始到现在经过的时间。</p>
+<div class="code-block"><div class="code-toolbar"><span>SQL</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="sql" data-code-kind="code" tabindex="0" aria-label="SQL 代码"><code><span class="token keyword">SELECT</span> pid<span class="token punctuation">,</span> state<span class="token punctuation">,</span> wait_event_type<span class="token punctuation">,</span> wait_event<span class="token punctuation">,</span>
+       <span class="token function">now</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span> query_start <span class="token keyword">AS</span> running_for
+<span class="token keyword">FROM</span> pg_stat_activity
+<span class="token keyword">WHERE</span> wait_event <span class="token operator">=</span> <span class="token string">'ClientWrite'</span><span class="token punctuation">;</span>
+</code></pre></div>
+<div class="code-block"><div class="code-toolbar"><span>TEXT</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="text" data-code-kind="code" tabindex="0" aria-label="TEXT 代码"><code>  pid  | state  | wait_event_type | wait_event  |   running_for
+-------+--------+-----------------+-------------+-----------------
+ 30603 | active | Client          | ClientWrite | 00:00:15.003065
+(1 row)
+</code></pre></div>
+<p>已经过去了 15 秒，足足是超时时间的三倍，查询依然是 <code>active</code>。</p>
+<h3 id="第四步：尝试取消查询（终端二）">第四步：尝试取消查询（终端二）</h3>
+<blockquote>
+<p>译注：下面两条管理语句按等待事件筛选，会作用于所有匹配的会话，只在这个独立测试容器里执行。在业务库里，应先核实目标会话，再按具体 PID 操作。</p>
+</blockquote>
+<p>我们先试试平常取消查询的办法：</p>
+<div class="code-block"><div class="code-toolbar"><span>SQL</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="sql" data-code-kind="code" tabindex="0" aria-label="SQL 代码"><code><span class="token keyword">SELECT</span> pg_cancel_backend<span class="token punctuation">(</span>pid<span class="token punctuation">)</span>
+<span class="token keyword">FROM</span> pg_stat_activity
+<span class="token keyword">WHERE</span> wait_event <span class="token operator">=</span> <span class="token string">'ClientWrite'</span><span class="token punctuation">;</span>
+</code></pre></div>
+<p>函数返回了 <code>t</code>（真）。过几秒再执行第三步的查询，那行记录还在，<code>running_for</code> 也在增长。<strong>返回值只说明取消信号已经发出，不能据此判断查询已经停止。</strong></p>
+<h3 id="第五步：让-psql-继续读数据（终端一）">第五步：让 psql 继续读数据（终端一）</h3>
+<p>想知道那次超时后来怎么样了，回到终端一，让 <code>psql</code> 继续运行。<code>kill -CONT</code> 恢复被 <code>kill -STOP</code> 暂停的进程，<code>%1</code> 指这个 Bash 会话里的第一个后台作业，也就是第二步启动的 <code>psql</code>。</p>
+<div class="code-block"><div class="code-toolbar"><span>Shell</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="bash" data-code-kind="code" tabindex="0" aria-label="Shell 代码"><code><span class="token function">kill</span> <span class="token parameter variable">-CONT</span> %1
+</code></pre></div>
+<p><code>psql</code> 一恢复读取，就报了这个错：</p>
+<div class="code-block"><div class="code-toolbar"><span>TEXT</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="text" data-code-kind="code" tabindex="0" aria-label="TEXT 代码"><code>ERROR:  canceling statement due to statement timeout
+</code></pre></div>
+<p>注意，报错说的是第二步设置的 5 秒超时。计时器早就到点了，只是后端当时还堵在发送结果这一步。等 <code>psql</code> 重新开始读数据，后端那次写入终于能完成了，挂起的取消请求这才得到处理。</p>
+<h3 id="第六步：这次直接终止会话（终端二）">第六步：这次直接终止会话（终端二）</h3>
+<p>重复第二步，在终端一的 Bash 里重新启动并暂停一个 <code>psql</code>。用第三步的查询确认新会话已经等在 <code>ClientWrite</code> 上，再在终端二执行：</p>
+<div class="code-block"><div class="code-toolbar"><span>SQL</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="sql" data-code-kind="code" tabindex="0" aria-label="SQL 代码"><code><span class="token keyword">SELECT</span> pg_terminate_backend<span class="token punctuation">(</span>pid<span class="token punctuation">,</span> <span class="token number">5000</span><span class="token punctuation">)</span>
+<span class="token keyword">FROM</span> pg_stat_activity
+<span class="token keyword">WHERE</span> wait_event <span class="token operator">=</span> <span class="token string">'ClientWrite'</span><span class="token punctuation">;</span>
+</code></pre></div>
+<p>第二个参数让 <code>pg_terminate_backend()</code> 最多等 5,000 毫秒。指定了这个等待时间，函数要等到确认后端进程退出才会返回 <code>true</code>。</p>
+<p>这回再执行第三步的查询，已经查不到那条记录了。服务器日志里出现了：</p>
+<div class="code-block"><div class="code-toolbar"><span>TEXT</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="text" data-code-kind="code" tabindex="0" aria-label="TEXT 代码"><code>FATAL:  terminating connection due to administrator command
+</code></pre></div>
+<p>我们还单独试了 <code>transaction_timeout</code>。这个参数从 PostgreSQL 17 开始提供，事务持续时间超过设定值时，会终止整个会话。下面是这几个版本上的测试结果：</p>
+<div class="table-scroll" role="region" aria-label="表格，可横向滚动" tabindex="0"><table>
+<thead>
+<tr>
+<th>测试操作</th>
+<th>客户端仍暂停时，查询结束了吗？</th>
+<th>何时生效</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>statement_timeout = 5s</code></td>
+<td>否</td>
+<td>客户端恢复读取后</td>
+</tr>
+<tr>
+<td><code>pg_cancel_backend()</code></td>
+<td>否</td>
+<td>客户端恢复读取后</td>
+</tr>
+<tr>
+<td><code>transaction_timeout = 5s</code>（17 及以上）</td>
+<td>否</td>
+<td>客户端恢复读取后</td>
+</tr>
+<tr>
+<td><code>pg_terminate_backend()</code></td>
+<td>是</td>
+<td>两秒内</td>
+</tr>
+</tbody></table>
+</div>
+<h2 id="为什么取消查询得等，终止会话却不用？">为什么取消查询得等，终止会话却不用？</h2>
+<p>区别在于 PostgreSQL 怎么处理信号。操作系统把信号送到后端进程时，后端先记下一个标志，稍后再检查这个标志，处理相应的请求。</p>
+<p>取消查询用的是 <code>SIGINT</code>，<code>statement_timeout</code> 到期时发出的也是这个信号。终止会话用的则是 <code>SIGTERM</code>。后端在发送结果时如果写不进去，重试写入前会专门检查有没有终止进程的请求。普通的取消请求得等写入能继续后再处理。</p>
+<p>为什么要这样设计？PostgreSQL 的源码注释给了两个理由。</p>
+<p>首先，取消一条查询后，后端还得把错误消息发给客户端。眼下连查询结果都发不出去，错误消息自然也会堵在同一个套接字上。</p>
+<p>其次，后端可能只发出了一条协议消息的前半截。比如，一行数据才发到一半，客户端还等着接收这一行剩下的字节。此时插入一条错误消息，客户端就会把它当成这行数据的一部分，双方的协议就乱了。</p>
+<p>终止会话就没有这个顾虑了。后端可以放弃向客户端发送错误消息，直接断开连接。</p>
+<p>那 <code>transaction_timeout</code> 到期后也会终止会话，为什么还得等？因为它设置的是事务超时标志 <code>TransactionTimeoutPending</code>，而写入受阻时专门检查的是进程终止标志 <code>ProcDiePending</code>。</p>
+<h2 id="能让连接自动断开吗？">能让连接自动断开吗？</h2>
+<p>如果客户端始终不读，写入也一直没有进展，要结束这条查询，就得断开连接。第六步是发现问题后手动处理。还有两个设置，可以让连接自动断开。</p>
+<p>第一个是 <code>tcp_user_timeout</code>。TCP 负责在两端传输数据，接收方会确认自己已收到哪些数据。这个参数限制的是发送出去的数据可以等多久还收不到确认。超过限时，操作系统会关闭连接。它只对 TCP 连接有效，Windows 不支持。</p>
+<p>我们在 Linux 上用 PostgreSQL 16 做过测试，把它设为 5,000 毫秒。暂停 <code>psql</code> 大约 5 秒后，后端就退出了：</p>
+<div class="code-block"><div class="code-toolbar"><span>TEXT</span><button class="icon-button code-copy js-only" type="button" title="复制代码" aria-label="复制代码"><span class="icon icon-copy" aria-hidden="true"></span></button></div><pre data-lang="text" data-code-kind="code" tabindex="0" aria-label="TEXT 代码"><code>LOG: could not send data to client: Connection timed out
+FATAL: connection to client lost
+</code></pre></div>
+<blockquote>
+<p>译注：在 Linux 上，接收方通告的 TCP 窗口为零、缓冲区里的数据迟迟发不出去，也属于这个参数管的情形。前面容器内的 <code>psql</code> 默认走 Unix 域套接字。要测试这个参数，连接时需加 <code>-h 127.0.0.1</code>，改走 TCP。</p>
+</blockquote>
+<p>设置这个值时，要给客户端正常的停顿留足余量。即使客户端本来工作正常，停顿太久也会被断开。</p>
+<p>第二个是 PgBouncer 的 <code>query_timeout</code>。如果应用通过 PgBouncer 连接 PostgreSQL，可以在连接池这一层设置查询超时。这个参数默认关闭。我们设了 <code>query_timeout = 10</code>，10 秒后，PgBouncer 关闭了它到 PostgreSQL 的连接，后端随即退出，报错为 <code>could not send data to client: Broken pipe</code>。</p>
+<p>这两种办法都是在查询卡住之后结束它。要避免走到这一步，应用在接收大结果集时，尽量别在中途长时间停下来。也可以用游标分批取数，每次只取一小批。</p>
+<h2 id="回到开头那条查询">回到开头那条查询</h2>
+<p>只要客户端一直不读、后端也一直写不进去，<code>statement_timeout</code> 就没法让这条查询停下来。超时确实按时触发了，后端却得等到写入能继续，才有机会处理它。<code>pg_cancel_backend()</code> 和 <code>transaction_timeout</code> 在这里也得等。</p>
+<p>所以，看到一条长时间处于 <code>active</code> 状态、又一直等在 <code>ClientWrite</code> 上的查询，我们会先看看客户端在做什么。要是必须马上结束它，就用 <code>pg_terminate_backend()</code> 终止这个会话。</p>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li>Stormatics：<a href="https://stormatics.tech/blogs/understanding-wait-events-in-postgresql">PostgreSQL 等待事件</a>、<a href="https://stormatics.tech/blogs/postgresql-signals-basics-part-1">PostgreSQL 信号基础</a>、<a href="https://stormatics.tech/blogs/postgresql-connection-pooling-supabase">连接池</a>。</li>
+<li>PostgreSQL 文档：<a href="https://www.postgresql.org/docs/18/monitoring-stats.html#WAIT-EVENT-TABLE">等待事件</a>、<a href="https://www.postgresql.org/docs/18/functions-admin.html#FUNCTIONS-ADMIN-SIGNAL">管理信号函数</a>、<a href="https://www.postgresql.org/docs/18/runtime-config-client.html#GUC-TRANSACTION-TIMEOUT">超时设置</a>、<a href="https://www.postgresql.org/docs/18/sql-declare.html">游标</a>。</li>
+<li>PostgreSQL 源码：<a href="https://github.com/postgres/postgres/blob/8efeedc7380db8449a1e5f580c99166a437ba9db/src/backend/storage/ipc/signalfuncs.c#L136-L161">发送取消信号</a>、<a href="https://github.com/postgres/postgres/blob/8efeedc7380db8449a1e5f580c99166a437ba9db/src/backend/tcop/postgres.c#L548-L588">处理客户端写入期间的中断</a>、<a href="https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/utils/init/postinit.c#L1293-L1308">超时处理函数</a>。</li>
+<li>连接超时：<a href="https://www.postgresql.org/docs/18/runtime-config-connection.html#GUC-TCP-USER-TIMEOUT">PostgreSQL 的 tcp_user_timeout</a>、<a href="https://man7.org/linux/man-pages/man7/tcp.7.html">Linux tcp(7)</a>、<a href="https://www.pgbouncer.org/config.html#query_timeout">PgBouncer 的 query_timeout</a>。</li>
+</ul>
+<footer class="article-footer"><p class="article-topic-label">所属专题：<a href="/#/docs/topics?id=topic-ops">运维排障与日常工具</a></p><div class="article-neighbors"><a rel="prev" href="/articles/113/"><small><span class="icon icon-arrow-left" aria-hidden="true"></span>同专题上一篇</small><strong>PostgreSQL 连接意外关闭：server closed the connection unexpectedly</strong></a><span></span></div><h2>继续阅读</h2><ul><li><a href="/articles/121/">PostgreSQL 连接数怎么规划：用 Little 定律计算并发、吞吐与延迟</a></li><li><a href="/articles/117/">PostgreSQL 在等待什么：为什么等待事件仪表盘解释不了单个慢请求</a></li><li><a href="/articles/110/">PostgreSQL 优化器提示：怎样干预和稳定执行计划</a></li></ul><div class="article-source-links"><a href="https://github.com/xiongcccc/postgres-howto/blob/master/docs/122.md" target="_blank" rel="noopener">查看源文件</a><a href="https://github.com/xiongcccc/postgres-howto/issues/new?title=%E6%96%87%E7%AB%A0%20%23122%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%20statement_timeout%20%E6%97%A0%E6%B3%95%E7%BB%88%E6%AD%A2%E5%8D%A1%E5%9C%A8%20ClientWrite%20%E4%B8%8A%E7%9A%84%E6%9F%A5%E8%AF%A2%EF%BC%9F" target="_blank" rel="noopener">反馈与纠错</a></div></footer><section id="gitalk-container" class="article-discussion" aria-label="文章讨论" data-comment-article="122"><h2>讨论与补充</h2><a class="discussion-link" href="https://github.com/xiongcccc/gitalk-comment/issues?q=is%3Aissue%20in%3Atitle%20%22postgres-howto-article-122%22" target="_blank" rel="noopener noreferrer">在 GitHub 查看讨论</a></section></article></main>
+  <footer class="site-footer"><div><a href="/articles/">文章目录</a><a href="/#/docs/about">关于项目</a><a href="https://gitlab.com/postgres-ai/postgresql-consulting/postgres-howtos">上游来源</a><a href="https://xiongcc.cn/">xiongcc</a></div><div class="js-only"><button type="button" data-dialog="communityModal">读者交流</button><button type="button" data-dialog="imageModal">支持作者</button><span class="site-stats"><span id="busuanzi_container_site_pv">访问 <strong id="busuanzi_value_site_pv">--</strong> 次</span><span id="busuanzi_container_site_uv">访客 <strong id="busuanzi_value_site_uv">--</strong> 人</span></span></div></footer>
+  <dialog id="imageModal" class="support-modal" aria-labelledby="support-title"><div class="dialog-heading"><h2 id="support-title">支持作者</h2><button class="icon-button" data-close-dialog aria-label="关闭弹窗" title="关闭"><span class="icon icon-x" aria-hidden="true"></span></button></div><p>感谢支持 PostgreSQL Howto 的长期维护。</p><img data-src="/images/wechat_pay.png" width="280" height="280" alt="微信赞赏码"></dialog>
+  <dialog id="communityModal" class="support-modal" aria-labelledby="community-title"><div class="dialog-heading"><h2 id="community-title">读者交流群</h2><button class="icon-button" data-close-dialog aria-label="关闭弹窗" title="关闭"><span class="icon icon-x" aria-hidden="true"></span></button></div><p>二维码若已过期，可通过公众号 PostgreSQL 学徒或邮件联系。</p><img data-src="/images/wechatgroup.jpeg" width="280" height="427" alt="PostgreSQL 学徒读者交流群二维码"></dialog>
+  <script src="/scripts/catalog-data.js?v=c6ddd5336ad89f8c" defer></script>
+<script src="/scripts/article-view.js?v=920d423f096574f5" defer></script>
+<script src="/scripts/site.js?v=208919c0dd54e8da" defer></script>
+<script src="/scripts/diagrams.js?v=a2647d7f2320181d" defer></script>
+<script src="/scripts/reading.js?v=afc95fea4c310dd4" defer></script>
+<script src="/scripts/comments.js?v=d5664d5994af6fa8" defer></script>
+</body>
+</html>

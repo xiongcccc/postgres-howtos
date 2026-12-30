@@ -2,11 +2,11 @@
 
 # 专题
 
-120 篇技术文章 · 1 篇项目后记 · 9 个专题。下列数量含跨专题收录；侧栏数量只计算主归属文章。
+121 篇技术文章 · 1 篇项目后记 · 9 个专题。下列数量含跨专题收录；侧栏数量只计算主归属文章。
 
 <div class="topic-grid">
-<a class="topic-card" href="#/docs/topics?id=topic-performance" data-docs-route="/docs/topics?id=topic-performance" title="31 篇收录，21 篇主归属"><span class="topic-copy"><strong>查询性能与观测</strong><span>执行计划、慢 SQL、统计信息与基准测试。</span></span><span class="topic-count">31 <span>篇收录</span><span class="sr-only">，21 篇主归属</span></span></a>
-<a class="topic-card" href="#/docs/topics?id=topic-ops" data-docs-route="/docs/topics?id=topic-ops" title="33 篇收录，22 篇主归属"><span class="topic-copy"><strong>运维排障与日常工具</strong><span>备份恢复、psql、Docker 和日常运维。</span></span><span class="topic-count">33 <span>篇收录</span><span class="sr-only">，22 篇主归属</span></span></a>
+<a class="topic-card" href="#/docs/topics?id=topic-performance" data-docs-route="/docs/topics?id=topic-performance" title="32 篇收录，21 篇主归属"><span class="topic-copy"><strong>查询性能与观测</strong><span>执行计划、慢 SQL、统计信息与基准测试。</span></span><span class="topic-count">32 <span>篇收录</span><span class="sr-only">，21 篇主归属</span></span></a>
+<a class="topic-card" href="#/docs/topics?id=topic-ops" data-docs-route="/docs/topics?id=topic-ops" title="34 篇收录，23 篇主归属"><span class="topic-copy"><strong>运维排障与日常工具</strong><span>备份恢复、psql、Docker 和日常运维。</span></span><span class="topic-count">34 <span>篇收录</span><span class="sr-only">，23 篇主归属</span></span></a>
 <a class="topic-card" href="#/docs/topics?id=topic-locks" data-docs-route="/docs/topics?id=topic-locks" title="21 篇收录，19 篇主归属"><span class="topic-copy"><strong>锁、事务与在线变更</strong><span>长事务、锁等待、DDL 与在线变更。</span></span><span class="topic-count">21 <span>篇收录</span><span class="sr-only">，19 篇主归属</span></span></a>
 <a class="topic-card" href="#/docs/topics?id=topic-indexes" data-docs-route="/docs/topics?id=topic-indexes" title="14 篇收录，10 篇主归属"><span class="topic-copy"><strong>索引治理</strong><span>索引创建、维护、清理和损坏检查。</span></span><span class="topic-count">14 <span>篇收录</span><span class="sr-only">，10 篇主归属</span></span></a>
 <a class="topic-card" href="#/docs/topics?id=topic-storage" data-docs-route="/docs/topics?id=topic-storage" title="30 篇收录，22 篇主归属"><span class="topic-copy"><strong>存储、WAL 与 Vacuum</strong><span>WAL、膨胀、Vacuum 与存储布局。</span></span><span class="topic-count">30 <span>篇收录</span><span class="sr-only">，22 篇主归属</span></span></a>
@@ -22,8 +22,9 @@
 
 执行计划、慢 SQL、统计信息与基准测试。
 
-收录 31 篇 · 主归属 21 篇
+收录 32 篇 · 主归属 21 篇
 
+- [为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？](/docs/122.md) · 技术博客
 - [PostgreSQL 连接数怎么规划：用 Little 定律计算并发、吞吐与延迟](/docs/121.md) · 技术博客
 - [pgEdge ColdFront：让 PostgreSQL 冷数据也能直接读写](/docs/120.md) · 技术博客
 - [PostgreSQL 的 json 与 jsonb：存储大小和性能实测](/docs/118.md) · 技术博客
@@ -62,8 +63,9 @@
 
 备份恢复、psql、Docker 和日常运维。
 
-收录 33 篇 · 主归属 22 篇
+收录 34 篇 · 主归属 23 篇
 
+- [为什么 statement_timeout 无法终止卡在 ClientWrite 上的查询？](/docs/122.md) · 技术博客
 - [PostgreSQL 连接数怎么规划：用 Little 定律计算并发、吞吐与延迟](/docs/121.md) · 技术博客
 - [PostgreSQL 数据库分支：从模板克隆到生产快照](/docs/119.md) · 技术博客
 - [PostgreSQL 在等待什么：为什么等待事件仪表盘解释不了单个慢请求](/docs/117.md) · 技术博客

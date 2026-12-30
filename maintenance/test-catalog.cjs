@@ -78,7 +78,8 @@ test('collation interpretation is discoverable and has verification evidence',()
   }
 });
 test('generated internal article links exist and titles come from metadata',()=>{
-  const files=['README.md','docs/home.md','_sidebar.md','docs/topics.md','docs/paths.md','docs/conferences.md','docs/series.md','docs/101.md','docs/102.md','docs/103.md','docs/104.md','docs/105.md','docs/106.md','docs/107.md','docs/108.md','docs/109.md','docs/110.md','docs/111.md','docs/112.md','docs/113.md','docs/114.md','docs/115.md','docs/116.md','docs/117.md','docs/118.md','docs/119.md','docs/120.md','docs/121.md'];
+  const files=['README.md','docs/home.md','_sidebar.md','docs/topics.md','docs/paths.md','docs/conferences.md','docs/series.md',
+    ...catalog.articles.filter(a=>a.id>=101).map(a=>'docs/'+a.id+'.md')];
   const map=new Map(catalog.articles.map(a=>[a.id,a]));
   for(const file of files){
     const text=fs.readFileSync(path.join(root,file),'utf8');
@@ -145,7 +146,7 @@ test('PG19 preview is discoverable and distinguishes documentation checks from e
 test('technical blog interpretation has its own source filter and verification evidence',()=>{
   assert.equal(find('multixact_offset_buffers')[0],107);
   assert.equal(find('外键写入')[0],107);
-  assert.deepEqual(find('',{type:'blog'}),[107,108,109,113,114,115,116,117,118,119,120,121]);
+  assert.deepEqual(find('',{type:'blog'}),[107,108,109,113,114,115,116,117,118,119,120,121,122]);
   assert.deepEqual(find('',{series:'interpretation',type:'blog',topic:'locks'}),[107]);
   assert.deepEqual(find('',{series:'guide',type:'blog'}),[]);
   const entry=catalog.articles.find(a=>a.id===107);
@@ -289,6 +290,15 @@ test('B-tree interpretation connects order, NULL placement and skip scan',()=>{
     assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/111(?:\.md|")/);
   }
 });
+test('translations retain author, source and translator credits without authorization notices',()=>{
+  for(const entry of catalog.articles.filter(a=>a.series==='translation'||a.type==='translation')){
+    const article=fs.readFileSync(path.join(root,'docs',entry.id+'.md'),'utf8');
+    assert.match(article,/原作者：/,String(entry.id));
+    assert.ok(article.includes(entry.source.url),'original link: '+entry.id);
+    assert.match(article,/中文翻译与校订：xiongcc/,String(entry.id));
+    assert.doesNotMatch(article,/经(?:原作者|作者)?授权(?:的原文)?翻译|以下为经授权/,String(entry.id));
+  }
+});
 test('technical translations are discoverable independently of source and interpretations',()=>{
   assert.equal(catalog.series.translation.title,'技术译文');
   assert.deepEqual(find('连接意外关闭',{series:'translation',type:'blog'}),[113]);
@@ -299,8 +309,21 @@ test('technical translations are discoverable independently of source and interp
   assert.equal(entry.source.date,'2026-11-02');
   assert.equal(entry.validation.status,'not-recorded');
   assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
-  for(const file of ['docs/topics.md','docs/series.md']) {
-    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/113(?:\.md|")/);
+});
+test('recent picks and translation previews rotate without dropping older topics',()=>{
+  const read=file=>fs.readFileSync(path.join(root,'docs',file+'.md'),'utf8');
+  const translations=catalog.articles.filter(a=>a.series==='translation')
+    .sort((a,b)=>b.addedOn.localeCompare(a.addedOn)||a.id-b.id);
+  const preview=read('series').split('## '+catalog.series.translation.title)[1].split('\n## ')[0];
+  assert.deepEqual([...preview.matchAll(/\/docs\/(\d+)\.md/g)].map(m=>Number(m[1])),translations.slice(0,6).map(a=>a.id));
+  assert.ok(preview.includes('/docs/find.md?series=translation'));
+  const recent=read('home').split('<ul class="recent-articles">')[1].split('</ul>')[0];
+  const picks=catalog.articles.filter(a=>catalog.featured.includes(a.id))
+    .sort((a,b)=>b.addedOn.localeCompare(a.addedOn)||b.id-a.id);
+  assert.deepEqual([...recent.matchAll(/#\/docs\/(\d+)"/g)].map(m=>Number(m[1])),picks.map(a=>a.id));
+  const topics=read('topics');
+  for(const article of translations){
+    assert.ok(topics.includes('/docs/'+article.id+'.md'));
   }
 });
 test('numeric translation preserves attribution and records technical corrections',()=>{
@@ -315,7 +338,6 @@ test('numeric translation preserves attribution and records technical correction
   assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
   assert.ok(fs.existsSync(path.join(root,'maintenance/114-verify.py')));
   const article=fs.readFileSync(path.join(root,'docs/114.md'),'utf8');
-  assert.match(article,/中文翻译与校订：xiongcc/);
   assert.match(article,/译注：.*cmp_var_common/);
   assert.match(article,/NumericShort/);
   assert.match(article,/4512\.880 ms/);
@@ -339,7 +361,6 @@ test('query plan rewriting translation has complete SQL and bounded technical re
   const article=fs.readFileSync(path.join(root,'docs/115.md'),'utf8');
   assert.equal([...article.matchAll(/<!-- verify:[a-z-]+ -->\s*```sql\n/g)].length,38);
   assert.equal([...article.matchAll(/^EXPLAIN \(COSTS OFF\)/gm)].length,31);
-  assert.match(article,/中文翻译与校订：xiongcc/);
   assert.match(article,/正式的 rewrite 阶段/);
   assert.match(article,/默认是 `VOLATILE`/);
   assert.match(article,/loose index scan/);
@@ -369,7 +390,6 @@ test('TOAST translation keeps the technical figure and bounded verification',asy
   assert.equal(attribute(images[0],'src'),'/images/articles/116/toast-storage-flowchart.png');
   assert.match(attribute(images[0],'alt'),/TOAST 存储流程/);
   assert.ok(fs.existsSync(path.join(root,attribute(images[0],'src'))));
-  assert.match(article,/中文翻译与校订：xiongcc/);
   assert.match(article,/整个元组/);
   assert.match(article,/不会推进新表的 identity 序列/);
   assert.match(article,/29\.4 倍/);
@@ -393,8 +413,7 @@ test('wait events translation preserves tables, themed figures and experiment at
   assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
   assert.ok(fs.existsSync(path.join(root,'maintenance/117-verify.py')));
   const article=fs.readFileSync(path.join(root,'docs/117.md'),'utf8');
-  assert.match(article,/中文翻译与校订：xiongcc/);
-  assert.match(article,/原作者构造的复现负载/);
+  assert.match(article,/下面的负载用于复现作者反复遇到的一类问题/);
   assert.match(article,/20devel/);
   assert.match(article,/固定周期采样/);
   assert.match(article,/分母不同/);
@@ -421,8 +440,6 @@ test('wait events translation preserves tables, themed figures and experiment at
       assert.ok(fs.statSync(path.join(root,src)).size>1000);
     }
   }
-  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
-    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/117(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/117(?:\.md|")/);
 });
 test('json translation retains all tables, the storage chart and bounded verification',async()=>{
@@ -437,8 +454,6 @@ test('json translation retains all tables, the storage chart and bounded verific
   assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
   assert.ok(fs.existsSync(path.join(root,'maintenance/118-verify.py')));
   const article=fs.readFileSync(path.join(root,'docs/118.md'),'utf8');
-  assert.match(article,/中文翻译与校订：xiongcc/);
-  assert.match(article,/经授权的原文翻译/);
   assert.match(article,/17\.11 和 18\.6/);
   assert.match(article,/\+40\.9%/);
   assert.match(article,/54,701\.6 字节/);
@@ -455,8 +470,6 @@ test('json translation retains all tables, the storage chart and bounded verific
   assert.equal(elements(chart,n=>attribute(n,'class')==='storage-bar').length,6);
   assert.equal(elements(dom,n=>n.tagName==='img').length,0);
   assert.ok(elements(chart,n=>n.tagName==='figcaption').length);
-  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
-    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/118(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/118(?:\.md|")/);
 });
 test('database branching translation preserves code and explains backup consistency',()=>{
@@ -472,8 +485,6 @@ test('database branching translation preserves code and explains backup consiste
   assert.ok(fs.existsSync(path.join(root,'maintenance/119-verify.py')));
   assert.ok(fs.existsSync(path.join(root,'maintenance/119-code-LICENSE.txt')));
   const article=fs.readFileSync(path.join(root,'docs/119.md'),'utf8');
-  assert.match(article,/中文翻译与校订：xiongcc/);
-  assert.match(article,/经授权的原文翻译/);
   assert.match(article,/原作者/);
   assert.match(article,/复制前、复制后各做一次检查点/);
   assert.match(article,/仅暂停回放，并不足以保证这种在线逐文件复制可靠/);
@@ -489,8 +500,6 @@ test('database branching translation preserves code and explains backup consiste
   assert.match(blocks[8].text,/pg_get_wal_replay_pause_state/);
   assert.match(blocks[8].text,/--reflink=always/);
   assert.match(blocks[12].text,/recovery\.signal/);
-  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
-    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/119(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/119(?:\.md|")/);
 });
 test('ColdFront translation preserves source SQL and bounds cross-store guarantees',()=>{
@@ -504,8 +513,6 @@ test('ColdFront translation preserves source SQL and bounds cross-store guarante
   assert.match(entry.validation.note,/未独立部署/);
   assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
   const article=fs.readFileSync(path.join(root,'docs/120.md'),'utf8');
-  assert.match(article,/中文翻译与校订：xiongcc/);
-  assert.match(article,/经授权的原文翻译/);
   assert.match(article,/`UNION ALL`，不会额外执行去重/);
   assert.match(article,/一条 SQL 不会自动清除这些历史副本/);
   assert.match(article,/`PRE_COMMIT`/);
@@ -526,10 +533,26 @@ test('ColdFront translation preserves source SQL and bounds cross-store guarante
     '88727a3284dfe1ec2a7263e0ecf1b8bdfc44b01c78fc9684a56f792d0ed3c6e2',
     '245ade597a38f02e705cdc86278f02d61d40b001f64e2f8d658ec158dc26c1bb'
   ]);
-  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
-    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/120(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/120(?:\.md|")/);
 });
+test('ClientWrite translation keeps distinct timeouts, both figures and the two result tables',()=>{
+  assert.deepEqual(find('Shridhar Khanal',{series:'translation',type:'blog'}),[122]);
+  assert.equal(find('ClientWrite',{topic:'ops'})[0],122);
+  const entry=catalog.articles.find(a=>a.id===122);
+  assert.equal(entry.source.date,'2026-12-28');
+  assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
+  const article=fs.readFileSync(path.join(root,'docs/122.md'),'utf8');
+  assert.match(article,/TransactionTimeoutPending/);
+  assert.match(article,/ProcDiePending/);
+  assert.match(article,/Unix 域套接字/);
+  const {marked}=require('../vendor/marked.cjs');
+  assert.deepEqual(marked.lexer(article).filter(t=>t.type==='table').map(t=>t.rows.length),[3,4]);
+  for(const file of ['clientwrite.jpg','clientwrite-mobile.jpg']){
+    const src='/images/articles/122/'+file;
+    assert.ok(article.includes(src)&&fs.statSync(path.join(root,src)).size>0);
+  }
+});
+
 test('connection strategy translation keeps diagrams, figures and consistent queueing boundaries',async()=>{
   assert.deepEqual(find('Scott Mead',{series:'translation',type:'blog'}),[121]);
   assert.equal(find('Little 定律',{topic:'performance'})[0],121);
@@ -541,8 +564,6 @@ test('connection strategy translation keeps diagrams, figures and consistent que
   assert.ok(fs.existsSync(path.join(root,entry.validation.record)));
   assert.match(entry.validation.note,/未独立复现/);
   const article=fs.readFileSync(path.join(root,'docs/121.md'),'utf8');
-  assert.match(article,/中文翻译与校订：xiongcc/);
-  assert.match(article,/经授权的原文翻译/);
   assert.match(article,/17\.10/);assert.match(article,/1\.26/);
   assert.match(article,/同一层、同一统计口径/);
   assert.match(article,/不是 p95 并发量/);
@@ -586,8 +607,6 @@ test('connection strategy translation keeps diagrams, figures and consistent que
       assert.doesNotMatch(svg,/<script|<foreignObject|https?:\/\/(?!www\.w3\.org)/);
     }
   }
-  for(const file of ['docs/home.md','docs/series.md','docs/topics.md'])
-    assert.match(fs.readFileSync(path.join(root,file),'utf8'),/\/docs\/121(?:\.md|")/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'docs/conferences.md'),'utf8'),/\/docs\/121(?:\.md|")/);
 });
 test('root opens the searchable homepage and local assets exist',()=>{
