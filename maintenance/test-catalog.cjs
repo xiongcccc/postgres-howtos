@@ -295,8 +295,13 @@ test('translations retain author, source and translator credits without authoriz
     const article=fs.readFileSync(path.join(root,'docs',entry.id+'.md'),'utf8');
     assert.match(article,/原作者：/,String(entry.id));
     assert.ok(article.includes(entry.source.url),'original link: '+entry.id);
-    assert.match(article,/中文翻译与校订：xiongcc/,String(entry.id));
-    assert.doesNotMatch(article,/经(?:原作者|作者)?授权(?:的原文)?翻译|以下为经授权/,String(entry.id));
+    const credit='中文翻译与校订：xiongcc';
+    assert.equal(article.split(credit).length-1,1,'translator credit: '+entry.id);
+    assert.doesNotMatch(article,/以下为(?:经.{0,12}授权的)?原文翻译|经(?:原作者|作者)?授权(?:的原文)?翻译|文中的“(?:我|我们)”.{0,40}原作者/,String(entry.id));
+    if(entry.series==='translation'){
+      const paragraphs=article.split(/\r?\n\s*\r?\n/);
+      assert.equal(paragraphs[2],credit+'。','standalone credit: '+entry.id);
+    }
   }
 });
 test('technical translations are discoverable independently of source and interpretations',()=>{
